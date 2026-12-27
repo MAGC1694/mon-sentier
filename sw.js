@@ -1,5 +1,5 @@
 // Hors connexion : la page vient du réseau si possible, sinon de la dernière copie gardée.
-const NOM = 'mon-sentier-1';
+const NOM = 'mon-sentier-2';
 const FICHIERS = ['./', 'manifest.webmanifest', 'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png',
   'fonts/kalam-latin-400-normal.woff2', 'fonts/kalam-latin-700-normal.woff2',
   'fonts/nunito-latin-400-normal.woff2', 'fonts/nunito-latin-600-normal.woff2', 'fonts/nunito-latin-700-normal.woff2'];
@@ -11,7 +11,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
   if (e.request.mode === 'navigate') {
     const garde = () => caches.match('./', { ignoreSearch: true });
-    const reseau = fetch(e.request).then(async r => { if (r.ok) (await caches.open(NOM)).put('./', r.clone()); return r; });
+    const reseau = fetch(e.request.url, { cache: 'no-cache' }).then(async r => { if (r.ok) (await caches.open(NOM)).put('./', r.clone()); return r; });
     const lent = new Promise(ok => setTimeout(ok, 3000)).then(garde).then(r => r || reseau);
     e.respondWith(Promise.race([reseau, lent]).catch(garde));
     e.waitUntil(reseau.catch(() => {}));

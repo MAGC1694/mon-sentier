@@ -12,6 +12,6 @@ Ouvrir la page dans Safari, toucher Partager, puis « Sur l'écran d'accueil ».
 
 ## Modifier
 
-Tout est dans `index.html`. Après un changement aux polices ou aux icônes, augmenter le numéro dans `sw.js` (`mon-sentier-1`).
+Tout est dans `index.html`. Après un changement aux polices ou aux icônes, augmenter le numéro dans `sw.js` (`mon-sentier-2`).
 
 Polices : Kalam et Nunito, sous licence SIL Open Font License.
