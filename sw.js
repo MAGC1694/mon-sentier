@@ -1,6 +1,6 @@
 // Hors connexion : la page vient du réseau si possible, sinon de la dernière copie gardée.
-const NOM = 'mon-sentier-2';
-const FICHIERS = ['./', 'manifest.webmanifest', 'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png',
+const NOM = 'mon-sentier-3';
+const FICHIERS = ['./', 'lecture.js?v=1', 'manifest.webmanifest', 'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png',
   'fonts/kalam-latin-400-normal.woff2', 'fonts/kalam-latin-700-normal.woff2',
   'fonts/nunito-latin-400-normal.woff2', 'fonts/nunito-latin-600-normal.woff2', 'fonts/nunito-latin-700-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NOM).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())));
@@ -15,5 +15,8 @@ self.addEventListener('fetch', e => {
     const lent = new Promise(ok => setTimeout(ok, 3000)).then(garde).then(r => r || reseau);
     e.respondWith(Promise.race([reseau, lent]).catch(garde));
     e.waitUntil(reseau.catch(() => {}));
-  } else e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+  } else e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(async x => {
+    if (x.ok && e.request.url.includes('/vendor/')) (await caches.open(NOM)).put(e.request, x.clone()); // le lecteur de PDF, seulement s'il sert
+    return x;
+  })));
 });

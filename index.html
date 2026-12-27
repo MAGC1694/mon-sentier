@@ -135,10 +135,20 @@ dialog>.row:first-child{position:sticky;top:0;z-index:4;background:var(--card);p
 .pied{text-align:center;margin-top:22px}.pied .ghost{margin:4px}.inst{display:flex;gap:12px;align-items:center;background:var(--sagel);border-radius:12px;padding:10px 12px;margin-top:16px}.inst span{flex:1;font-weight:600}.inst .main{width:auto}
 header{padding-top:calc(18px + env(safe-area-inset-top,0px))}
 @media(min-width:701px){header{padding-bottom:calc(min(21.5vw,330px) + 4px)}header>svg{height:min(21.5vw,330px)}}
+.avis{background:var(--ocrel);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:15px}
+.imr{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}.imr .hand{font-size:28px;color:var(--rosed)}
+.ims details{margin:0;padding:0;border-top:1px solid var(--line)}.ims summary{font-size:16px;color:var(--ink);gap:10px;min-height:48px;list-style:none}.ims summary::-webkit-details-marker{display:none}.ims summary::after{margin-left:0}.ims summary b{flex:none;min-width:88px}.ims summary .soft{flex:none;min-width:56px;text-align:right}
+.mb{flex:1;height:10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.mb i{display:block;height:100%;background:var(--ocre)}
+.imc{align-items:flex-start!important;padding:9px 0 9px 4px;border-top:1px dashed var(--line);cursor:pointer}.imc small,.psl small{display:block;color:var(--soft);font-size:14px;line-height:1.4;overflow-wrap:anywhere}.imc span{flex:1}input[type=radio]{appearance:auto;-webkit-appearance:auto;width:24px!important;height:24px;min-height:0!important;margin:0!important;accent-color:var(--rosed);flex:none}
+.imb{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));background:var(--card);padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));margin-top:10px}.main:disabled{opacity:.5}
+.psl{display:block;width:100%;border-top:1px dashed var(--line);padding:9px 4px}#dlg ul{padding-left:20px;margin:8px 0;font-size:15px}
+.pg .bv small{display:inline!important;font:400 14px Nunito,sans-serif}.pg+.pg{margin-top:20px}.pg>.tx{width:100%}.proch{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--ocrel);border:0;border-radius:12px;padding:12px;margin-top:8px}.proch small{display:block;color:var(--soft);font-size:14px;line-height:1.35}.proch b{display:block}.gi{font-size:28px}
+.rate{border:1.5px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px}
 </style>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="barre" hidden><button class="ghost" id="brange" data-a="dlg" data-v="tiroir">Rangé</button><button class="main" id="bfin" data-a="perso">✓ Fini</button></div><div id="toast" role="status" hidden></div>
 
+<script src="lecture.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -153,7 +163,7 @@ const today=()=>iso(new Date());
 const mon=s=>add(s,-((dt(s).getDay()+6)%7));
 const week=s=>Array.from({length:7},(_,i)=>add(mon(s),i));
 const mdays=m=>{const[y,k]=m.split('-').map(Number);return Array.from({length:new Date(y,k,0).getDate()},(_,i)=>m+'-'+pad(i+1))};
-const fmt=(s,o)=>dt(s).toLocaleDateString('fr-CA',o);
+const fmt=(s,o)=>dt(s).toLocaleDateString('fr-CA',o).replace(/(^|\D)1 (?=[a-z])/,(_,a)=>a+'1er ');
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
 const nf=n=>(Math.round(n*10)/10).toLocaleString('fr-CA');
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return n>=0&&n<100000?n:null};
@@ -191,7 +201,7 @@ function norm(r){r=r||{};const c={...r,pourquoi:r.pourquoi||''};
   c.buts=r.buts||[...(r.objectifs||OLDOBJ).filter(o=>!OLDOBJ.slice(1,4).includes(o)).map((o,i)=>({id:'o'+i,titre:o,mes:'libre',date:i===0?(r.date??'2027-09-30'):''})),
     {id:'b1',titre:'Courir',mes:'nb',cat:'course',cible:r.courses||3,per:'sem'},{id:'b2',titre:'Faire de la musculation',mes:'nb',cat:'muscu',cible:r.muscu??2,per:'sem'},{id:'b3',titre:'Dormir assez',mes:'moy',cat:'sommeil',cible:r.sommeil||7,per:'sem'},
     ...JAL.map((j,i)=>({id:'j'+i,titre:j,mes:'jalon',fait:!!r.jalons?.[i]}))];
-  for(const k of['ordre','noms','hors','teintes'])c[k]=r[k]||{};
+  for(const k of['ordre','noms','hors','teintes'])c[k]=r[k]||{};c.progs=r.progs||[];
   return c}
 let CF=norm(null);
 const setCfg=r=>{const a=JSON.stringify(CF.palette);cfgRaw=r;CF=norm(r);if(JSON.stringify(CF.palette)!==a)teinter()};
@@ -221,7 +231,7 @@ function teinter(){const st=document.documentElement.style,id=CF.palette?.id||'h
     set('bg',pa,nuit);set('card',card,nc);set('dot',mix(pa,en,.17),mix(nuit,jour,.13));set('ink',en,jour);set('soft',vers(mix(en,pa,.32),en,[pa,...Ll],4.6),vers(mix(jour,nuit,.25),jour,[nuit,nc,...Nl],4.6));set('line',mix(pa,en,.3),mix(nuit,jour,.32));
     set('btn',f,g);set('btnt',vers(card,'#ffffff',[f],4.5),nuit);set('rosed',f,g);K.forEach((k,i)=>{set(k,L[i],N[i]);set(k+'l',Ll[i],Nl[i])})}
   try{localStorage.setItem(LS+'-pal',JSON.stringify(CF.palette||null))}catch{}}
-const DT={'prog.buts':'rose','prog.cal':'sage','prog.mois':'kraft','prog.resume':'rose','page.jour':'rose','bas.semaine':'kraft'};
+const DT={'prog.programme':'ocre','prog.buts':'rose','prog.cal':'sage','prog.mois':'kraft','prog.resume':'rose','page.jour':'rose','bas.semaine':'kraft'};
 const tz=k=>CF.teintes[k]||DT[k],sty=k=>`style="--tape:var(--${tz(k)});--hl:var(--${tz(k)}l)"`;
 const choixT=k=>`<div class="row wr cht"><span class="soft">Couleur</span>${Object.keys(COUL).map((i,n)=>`<button class="sw mini" id="tz${k.replace('.','_')}${i}" data-a="teinte" data-v="${i}" data-k="${k}" aria-pressed="${i===tz(k)}" aria-label="Couleur ${n+1}" style="background:var(--${i})"></button>`).join('')}</div>`;
 // ---- sauvegarde ----
@@ -232,7 +242,7 @@ const okMsg=()=>say('');
 function later(id,ms=0){dirty.add(id);clearTimeout(timers[id]);timers[id]=setTimeout(()=>push(id),ms)}
 async function push(id){
   if(!dirty.has(id)||busy.has(id))return;
-  if(local){dirty.delete(id);try{localStorage.setItem(LS,JSON.stringify({days,cfg:cfgRaw}))}catch{say("Impossible d'enregistrer sur cet appareil.")}return}
+  if(local){dirty.clear();try{localStorage.setItem(LS,JSON.stringify({days,cfg:cfgRaw}))}catch{say("Impossible d'enregistrer sur cet appareil.")}return}
   busy.add(id);dirty.delete(id);
   const body=cp(id==='reglages'?cfgRaw:days[id]||{});
   let bad=null;
@@ -265,14 +275,14 @@ const bilan=(c,ds)=>{const f=force(c,ds);if(c.id==='sommeil')return[ds.filter(s=
 const teinte=p=>p?`style="background:color-mix(in srgb,var(--h1) ${p}%,transparent)"`:'';
 
 // ---- personnalisation : ordre, noms et éléments rangés ----
-const NOMS={'prog.buts':'Mes objectifs','prog.cal':'Calendrier du mois','prog.mois':'Mon mois en couleurs','prog.resume':'Mon résumé','res.mot':"Mot d'encouragement",'res.n':'Activités','res.actifs':'Jours actifs','res.dist':'Distance','res.temps':'Temps actif','res.charge':'Charge (minutes × effort)','res.humeur':'Humeur','res.cons':'Semaines constantes','res.graph':'Minutes actives','quot.bouge':'As-tu bougé ?','quot.humeur':'Mon humeur','quot.hab':'Mes habitudes','quot.plus':'En dire plus','plus.details':'Durée, distance et effort','plus.note':'Quelques lignes','plus.fierte':"Ce dont je suis fière aujourd'hui",'bas.semaine':'Ma semaine'};
+const NOMS={'prog.programme':'Mon programme','prog.buts':'Mes objectifs','prog.cal':'Calendrier du mois','prog.mois':'Mon mois en couleurs','prog.resume':'Mon résumé','res.mot':"Mot d'encouragement",'res.n':'Activités','res.actifs':'Jours actifs','res.dist':'Distance','res.temps':'Temps actif','res.charge':'Charge (minutes × effort)','res.humeur':'Humeur','res.cons':'Semaines constantes','res.graph':'Minutes actives','quot.bouge':'As-tu bougé ?','quot.humeur':'Mon humeur','quot.hab':'Mes habitudes','quot.plus':'En dire plus','plus.details':'Durée, distance et effort','plus.note':'Quelques lignes','plus.fierte':"Ce dont je suis fière aujourd'hui",'bas.semaine':'Ma semaine'};
 const FIXE=['prog.cal','res.mot','plus.details','bas.semaine']; // titres automatiques
 const G=g=>CF.cats.filter(c=>c.genre===g).map(c=>c.id),nums=()=>G('num').map(i=>'n:'+i);
-const BASE={prog:()=>['buts','cal','mois','resume'],buts:()=>CF.buts.filter(b=>b.mes!=='jalon').map(b=>b.id),jal:()=>CF.buts.filter(b=>b.mes==='jalon').map(b=>b.id),mois:()=>['_bouge',...CF.cats.map(c=>c.id)],res:()=>['mot','n','actifs','dist','temps','charge',...nums(),'humeur','cons','graph'],quot:()=>['bouge',...nums(),'humeur','hab','plus'],act:()=>G('act'),hab:()=>G('hab'),plus:()=>['details','note','fierte'],bas:()=>['semaine']};
+const BASE={prog:()=>['programme','buts','cal','mois','resume'],buts:()=>CF.buts.filter(b=>b.mes!=='jalon').map(b=>b.id),jal:()=>CF.buts.filter(b=>b.mes==='jalon').map(b=>b.id),mois:()=>['_bouge',...CF.cats.map(c=>c.id)],res:()=>['mot','n','actifs','dist','temps','charge',...nums(),'humeur','cons','graph'],quot:()=>['bouge',...nums(),'humeur','hab','plus'],act:()=>G('act'),hab:()=>G('hab'),plus:()=>['details','note','fierte'],bas:()=>['semaine']};
 const bget=k=>CF.buts.find(b=>b.id===k)||{};
 const BU=()=>CF.buts.filter(b=>!b.off&&!(b.cat&&b.cat!=='tout'&&cat(b.cat).off));
 function tous(l){const b=BASE[l](),o=(CF.ordre[l]||[]).filter(k=>b.includes(k));if(!o.length)return b;b.forEach((k,i)=>{if(!o.includes(k))o.splice(i?o.indexOf(b[i-1])+1:0,0,k)});return o}
-const range=(l,k)=>l==='act'||l==='hab'?!!cat(k).off:l==='mois'?!shown(fiche(k)):l==='buts'||l==='jal'?!BU().some(b=>b.id===k):k.startsWith('n:')&&cat(k.slice(2)).off||!!CF.hors[l+'.'+k];
+const range=(l,k)=>l==='prog'&&k==='programme'&&!CF.progs.some(p=>!p.off)?true:l==='act'||l==='hab'?!!cat(k).off:l==='mois'?!shown(fiche(k)):l==='buts'||l==='jal'?!BU().some(b=>b.id===k):k.startsWith('n:')&&cat(k.slice(2)).off||!!CF.hors[l+'.'+k];
 const vis=l=>tous(l).filter(k=>!range(l,k));
 const nom=(l,k)=>l==='act'||l==='hab'?cat(k).nom:l==='mois'?fiche(k).nom:l==='buts'||l==='jal'?bget(k).titre:CF.noms[l+'.'+k]||NOMS[l+'.'+k]||(k.startsWith('n:')?cat(k.slice(2)).nom:'');
 function setOrdre(l,v){const t=[...v];const full=tous(l).map(k=>range(l,k)?k:t.shift());editCfg(c=>{c.ordre[l]=full})}
@@ -318,6 +328,7 @@ function progres(){
     let v,a=nom('res',k);if(k.startsWith('n:')){const c=cat(k.slice(2)),m=c.id==='sommeil'||c.pas<1;v=m?(z.moy(c.id)==null?'à noter':nf(z.moy(c.id))+' '+(c.unite||'')):nf(z.tot(c.id))+' '+(c.unite||'');if(m&&!CF.noms['res.'+k])a+=', en moyenne'}else v=L[k]();
     return v==null?'':`<div class="sr"><span>${e(a)}${k==='cons'?'<small class="soft" style="display:block">Dès 3 jours actifs. Elles s\'additionnent, même sans se suivre.</small>':''}</span><span class="hand">${e(v)}</span></div>`};
   const S={
+programme:()=>`<div class="card" ${sty('prog.programme')}>${titre('programme')}${CF.progs.filter(p=>!p.off).map(carteProg).join('')}</div>`,
 buts:()=>`<div class="card" ${sty('prog.buts')}>${titre('buts')}${bs.length?`<ul class="buts">${bs.map(b=>{const id=e(b.id);if(!mesurable(b))return`<li class="row"><button class="ck" id="gk${id}" data-a="butok" data-v="${id}" aria-pressed="${!!b.fait}" aria-label="Atteint : ${e(b.titre)}">${b.fait?'✓':''}</button><button class="tx" id="g${id}" data-a="dlg" data-v="but" data-d="${id}"><b>${e(b.titre)}</b>${b.date?`<small>${e(fmt(b.date,{day:'numeric',month:'long',year:'numeric'}))}${b.date>t?`, dans ${pl(Math.round((dt(b.date)-dt(t))/864e5),'jour')}`:''}</small>`:''}</button></li>`;
 const p=but(b);return`<li><button class="tx" id="g${id}" data-a="dlg" data-v="but" data-d="${id}"><span class="row"><b class="g" style="flex:1">${b.cat&&b.cat!=='tout'?e(cat(b.cat).ic)+' ':''}${e(b.titre)}</b><span class="hand bv">${p.v==null?'–':nf(p.v)} <small>${b.mes==='max'?'max':'sur'} ${nf(b.cible)} ${e(p.u)}</small></span></span><span class="bar"><i style="width:${p.pc}%;background:var(--${b.cat&&b.cat!=='tout'?cat(b.cat).coul:'rose'})"></i></span><small>${b.per==='mois'?'Ce mois-ci':b.per==='date'?(b.date?"D'ici le "+e(fmt(b.date,{day:'numeric',month:'long',year:'numeric'})):'Au total'):'Cette semaine'}${b.mes==='moy'?', en moyenne':''}${p.ok&&b.mes!=='max'?' · atteint ✓':b.mes==='max'&&!p.ok?' · un peu plus que prévu, ça arrive':''}</small></button></li>`}).join('')}</ul>`:'<p class="soft">Aucun objectif pour le moment. Commence par un seul, tout petit.</p>'}
 ${jal.length?`<p class="lab">Mes jalons</p><div class="pills">${jal.map(j=>`<button class="pill ${j.fait?'on':''}" id="g${e(j.id)}" data-a="dlg" data-v="but" data-d="${e(j.id)}">${j.fait?'✓ ':''}${e(j.titre)}</button>`).join('')}</div>`:''}
@@ -347,7 +358,8 @@ const liste=(l,f)=>`<div class="el" data-l="${l}">${vis(l).map(k=>`<div class="e
 const plusB=(t,v,d,id)=>`<button class="ghost ajout" id="${id}" data-a="dlg" data-v="${v}" ${d?`data-d="${d}"`:''}>+ ${t}</button>`;
 const aide='<p class="soft aide">Touche un nom pour le changer, « – » pour ranger, et ⠿ pour glisser.</p>';
 function carte0(q){const ds=mdays(month),gap='<span></span>'.repeat((dt(ds[0]).getDay()+6)%7);
-  const D0={buts:()=>liste('buts',k=>rang('buts',k,[bget(k).cat&&bget(k).cat!=='tout'?cat(bget(k).cat).ic:'🎯',`data-v="but" data-d="${e(k)}"`]))+(vis('jal').length?'<p class="lab">Mes jalons</p>'+liste('jal',k=>rang('jal',k,[bget(k).fait?'✅':'🚩',`data-v="but" data-d="${e(k)}"`])):'')+plusB('Ajouter un objectif','but','','xabut'),
+  const D0={programme:()=>'<p class="soft">Touche « Fini », puis le programme, pour le renommer, le décaler ou le retirer.</p>',
+buts:()=>liste('buts',k=>rang('buts',k,[bget(k).cat&&bget(k).cat!=='tout'?cat(bget(k).cat).ic:'🎯',`data-v="but" data-d="${e(k)}"`]))+(vis('jal').length?'<p class="lab">Mes jalons</p>'+liste('jal',k=>rang('jal',k,[bget(k).fait?'✅':'🚩',`data-v="but" data-d="${e(k)}"`])):'')+plusB('Ajouter un objectif','but','','xabut'),
   cal:()=>'<p class="soft">Les collants restent dans tes journées, même si tu ranges le calendrier.</p>',
   mois:()=>`<div class="habs el" data-l="mois">${vis('mois').map((k,p,v)=>{const h=fiche(k),f=force(h,ds),A=`data-l="mois" data-k="${e(k)}"`;return`<div class="hab ei" data-k="${e(k)}" style="--h1:var(--${h.coul});--h2:var(--${h.coul}l)"><div class="fh"><button class="moins" id="xom${e(k)}" data-a="oter" ${A} aria-label="Ranger la fiche ${e(h.nom)}">–</button><button class="eic" id="xim${e(k)}" data-a="dlg" data-v="fiche" data-d="${e(k)}" aria-label="Icône et couleur de ${e(h.nom)}">${e(h.ic)}</button><span class="eh" aria-hidden="true">⠿</span></div><textarea class="en" rows="1" id="xnm${e(k)}" data-rn="1" ${A} aria-label="Nom de la fiche">${e(h.nom)}</textarea><div class="g7" aria-hidden="true">${gap}${ds.map(s=>`<i ${teinte(f(s))}></i>`).join('')}</div><div class="fh"><button class="fl" id="xum${e(k)}" data-a="bouger" ${A} data-n="-1" ${p?'':'disabled'} aria-label="Avancer ${e(h.nom)}">←</button><button class="fl" id="xdm${e(k)}" data-a="bouger" ${A} data-n="1" ${p<v.length-1?'':'disabled'} aria-label="Reculer ${e(h.nom)}">→</button></div></div>`}).join('')}</div>`+plusB('Ajouter une fiche','addf','','xafi'),
   resume:()=>liste('res')};
@@ -355,7 +367,7 @@ function carte0(q){const ds=mdays(month),gap='<span></span>'.repeat((dt(ds[0]).g
 const perso0=()=>bPerso(0)+aide+`<div class="el" data-l="prog">${vis('prog').map(k=>`<div class="card ei" data-k="${k}" ${sty('prog.'+k)}>${carte0(k)}</div>`).join('')}</div>`;
 function bloc1(k){const N={bouge:()=>liste('act',k=>rang('act',k,icat(k)))+plusB('Ajouter une activité','cat','+act','xaact'),hab:()=>liste('hab',k=>rang('hab',k,icat(k)))+plusB('Ajouter une habitude','cat','+hab','xahab'),plus:()=>liste('plus')};
   return k.startsWith('n:')?rang('quot',k,icat(k.slice(2))):`<div class="gr">${rang('quot',k)}${N[k]?`<div class="sous">${N[k]()}</div>`:''}</div>`}
-function perso1(){return bPerso(1)+aide+`<div class="card" ${sty('page.jour')}><h2>Mes questions du jour</h2>${choixT('page.jour')}${liste('quot',bloc1)}${plusB('Ajouter une mesure','cat','+num','xanum')}</div>${vis('bas').length?`<div class="card" ${sty('bas.semaine')}>${liste('bas')}${choixT('bas.semaine')}<p class="soft">La liste des jours et la semaine type.</p></div>`:''}`}
+function perso1(){return bPerso(1)+aide+`<div class="card" ${sty('page.jour')}><h2>Mes questions du jour</h2>${choixT('page.jour')}${liste('quot',bloc1)}${plusB('Ajouter une mesure','cat','+num','xanum')}</div>${vis('bas').length?`<div class="card" ${sty('bas.semaine')}>${liste('bas')}${choixT('bas.semaine')}<p class="soft">La liste des jours, la semaine type et l'importation d'un programme.</p></div>`:''}`}
 const EFF=['','très facile','facile','facile','modéré','modéré','soutenu','soutenu','difficile','très difficile','maximal'];
 const effT=v=>v?`${v} sur 10, ${EFF[v]}`:'à noter si tu veux';
 const step=c=>{const v=val(day,c.id),id=e(c.id);return`<div class="row" style="margin-top:14px"><button class="tx mes" id="nf${id}" data-a="dlg" data-v="fiche" data-d="${id}" aria-label="Modifier : ${e(c.nom)}"><b>${e(c.ic)} ${e(c.nom)}</b> <span class="cr2" aria-hidden="true">✎</span></button><button class="ic" id="n${id}m" data-a="step" data-v="${id}" data-n="-1" aria-label="Moins, ${e(c.nom)}">–</button><span class="val hand">${v==null?'–':nf(v)+' '+e(c.unite||'')}</span><button class="ic" id="n${id}p" data-a="step" data-v="${id}" data-n="1" aria-label="Plus, ${e(c.nom)}">+</button></div>`};
@@ -363,7 +375,7 @@ function quotidien(){
   if(perso===true){$('p1').innerHTML=perso1();return}
   const t=today(),d=D(day),fut=day>t,S=ses(day),w=week(day),has=k=>S.some(x=>x.type===k&&x.fait),empty=!w.some(s=>ses(s).length),pr=b=>`aria-pressed="${!!b}"`,H=on('hab');
   const P={details:()=>`${S.filter(x=>x.fait).map(x=>{const c=cat(x.type),id=e(x.id);return`<p class="lab" style="margin-bottom:0">${e(c.ic)} ${e(c.nom)}</p>${x.pkm||x.pmin?`<p class="soft">Prévu : ${e(desc(x))}</p>`:''}<div class="two">${c.dist?`<label>Distance (km)<input id="fk${id}" inputmode="decimal" enterkeyhint="done" data-f="km" data-s="${id}" value="${cv(x.km)}" placeholder="${x.pkm?e(nf(x.pkm)):''}"></label>`:''}<label>Durée (min)<input id="fm${id}" inputmode="decimal" enterkeyhint="done" data-f="min" data-s="${id}" value="${cv(x.min)}" placeholder="${x.pmin?e(nf(x.pmin)):''}"></label></div><label for="fe${id}">Effort ressenti : <span class="soft" id="le${id}">${effT(x.eff)}</span></label><input type="range" id="fe${id}" min="1" max="10" step="1" value="${x.eff||5}" class="${x.eff?'':'vide'}" data-f="eff" data-s="${id}">${x.type==='course'?`<div class="chips">${Object.entries(SURF).map(([k,l])=>`<button id="s${k}${id}" data-a="surf" data-v="${k}" data-d="${id}" ${pr(x.surf===k)}>${l}</button>`).join('')}</div>`:''}`}).join('')}`,note:()=>`<label>${e(nom('plus','note'))}<textarea id="fnote" data-f="note">${e(d.note)}</textarea></label>`,fierte:()=>`<label>${e(nom('plus','fierte'))}<input id="ffier" data-f="fierte" value="${e(d.fierte)}"></label>`};
-  const Q={bouge:()=>`${fut?'':`${lab('bouge')}<div class="mv">${on('act').map(c=>`<button id="mv${e(c.id)}" data-a="move" data-v="${e(c.id)}" ${pr(has(c.id))}><span>${e(c.ic)}</span>${e(c.nom)}</button>`).join('')}<button id="mvrepos" data-a="move" data-v="repos" ${pr(d.repos)}><span>🛋️</span>Repos</button></div>`}${S.length?`<div style="margin-top:10px">${S.map(x=>`<div class="ses row"><button class="ck" id="k${e(x.id)}" data-a="check" data-v="${e(x.id)}" ${pr(x.fait)} ${fut?'disabled style="opacity:.4"':''} aria-label="C'est fait : ${e(desc(x))}">${x.fait?'✓':''}</button><button class="tx" id="x${e(x.id)}" data-a="dlg" data-v="plan" data-d="${e(x.id)}"><b>${e(cat(x.type).ic)} ${e(desc(x))}</b><small>${e((x.fait&&(x.km!=null||x.min!=null||x.eff)?[x.km!=null&&nf(x.km)+' km',x.min!=null&&nf(x.min)+' min',x.eff&&'effort '+x.eff].filter(Boolean).join(' · '):x.fait?'Fait':'Prévu')+(x.note?' · '+x.note:''))}</small></button></div>`).join('')}</div>`:''}<button class="ghost" id="bplan" style="margin-top:12px" data-a="dlg" data-v="plan">+ Prévoir une activité</button>`,
+  const Q={bouge:()=>`${fut?'':`${lab('bouge')}<div class="mv">${on('act').map(c=>`<button id="mv${e(c.id)}" data-a="move" data-v="${e(c.id)}" ${pr(has(c.id))}><span>${e(c.ic)}</span>${e(c.nom)}</button>`).join('')}<button id="mvrepos" data-a="move" data-v="repos" ${pr(d.repos)}><span>🛋️</span>Repos</button></div>`}${S.length?`<div style="margin-top:10px">${S.map(x=>`<div class="ses row"><button class="ck" id="k${e(x.id)}" data-a="check" data-v="${e(x.id)}" ${pr(x.fait)} ${fut?'disabled style="opacity:.4"':''} aria-label="C'est fait : ${e(desc(x))}">${x.fait?'✓':''}</button><button class="tx" id="x${e(x.id)}" data-a="dlg" data-v="plan" data-d="${e(x.id)}"><b>${e(cat(x.type).ic)} ${e(desc(x))}</b><small>${e((x.fait&&(x.km!=null||x.min!=null||x.eff)?[x.km!=null&&nf(x.km)+' km',x.min!=null&&nf(x.min)+' min',x.eff&&'effort '+x.eff].filter(Boolean).join(' · '):x.fait?'Fait':x.saute?'Laissée passer':'Prévu')+(x.note?' · '+x.note:''))}</small></button></div>`).join('')}</div>`:''}<button class="ghost" id="bplan" style="margin-top:12px" data-a="dlg" data-v="plan">+ Prévoir une activité</button>`,
 humeur:()=>fut?'':`${lab('humeur')}<div class="mood">${MOOD.map((m,i)=>`<button id="m${i}" data-a="mood" data-v="${i}" ${pr(d.humeur===i)} aria-label="${m[1]}">${m[0]}</button>`).join('')}</div>`,
 hab:()=>fut||!H.length?'':`${lab('hab')}<div class="chips">${H.map(h=>`<button id="h${e(h.id)}" data-a="hab" data-v="${e(h.id)}" ${pr(d.habitudes?.[h.id])}>${e(h.ic)} ${e(h.nom)}</button>`).join('')}</div>`,
 plus:()=>fut||!vis('plus').length?'':`<details id="more" ${more?'open':''}><summary class="hand">${e(nom('quot','plus'))}</summary>${vis('plus').map(k=>P[k]()).join('')}<div style="text-align:right">${crayon('quot.plus')}</div></details>`};
@@ -371,7 +383,7 @@ plus:()=>fut||!vis('plus').length?'':`<details id="more" ${more?'open':''}><summ
   $('p1').innerHTML=bPerso(1)+`<div class="card" ${sty('page.jour')}><h2 class="day">${cap(fmt(day,{weekday:'long',day:'numeric',month:'long'}))}</h2>${day===t?'':`<div><button class="ghost" id="btoday" data-a="day" data-v="${t}">Revenir à aujourd'hui</button></div>`}${fut?'<p class="soft">Cette journée est à venir : tu peux déjà y prévoir une activité.</p>':''}${qs||'<p class="soft">Aucune question pour le moment. Touche « Personnaliser » pour en remettre.</p>'}<p class="soft" style="margin-top:14px">Tout s'enregistre automatiquement.</p></div>
 ${range('bas','semaine')?'':perso==='bas.semaine'?`<div class="card seul" ${sty('bas.semaine')}>${finS()}${liste('bas')}${choixT('bas.semaine')}${piedS()}</div>`:`<div class="card" ${sty('bas.semaine')}><div class="row"><button class="ic" id="wp" data-a="day" data-v="${add(day,-7)}" aria-label="Semaine précédente">‹</button><h2 class="g" style="text-align:center;margin:0;font-size:20px">${fmt(w[0],{day:'numeric',month:'short'})} au ${fmt(w[6],{day:'numeric',month:'short'})}</h2><button class="ic" id="wn" data-a="day" data-v="${add(day,7)}" aria-label="Semaine suivante">›</button></div>
 <ul class="wk">${w.map(s=>{const x=ses(s),k=sticker(s),m=MOOD[D(s).humeur];return`<li><button id="w${s}" data-a="day" data-v="${s}" class="${s===day?'sel':''}" ${s===day?'aria-current="date"':''}><b class="hand">${dt(s).getDate()}<small>${fmt(s,{weekday:'short'})}</small></b><span style="flex:1">${x.length?x.map(y=>(y.fait?'<span style="color:var(--rosed);font-weight:700">✓</span> ':'')+e(desc(y.fait?{...y,pkm:y.km??y.pkm,pmin:y.min??y.pmin}:y))).join('<br>'):`<span class="soft">${D(s).repos?'Repos':s<t?'Rien de noté':'Rien de prévu'}</span>`}</span><span class="st">${m?m[0]:''}${k?e(k[0]):''}</span></button></li>`}).join('')}</ul>
-${empty?'<button class="main" id="btype" data-a="typeweek">Placer ma semaine type</button><p class="soft" style="margin-top:8px">Musculation lundi et vendredi, courses de 4 km mardi et 3 km jeudi, sentier de 5 km dimanche. Tu ajustes ensuite.</p>':'<button class="ghost" id="bcopy" style="width:100%" data-a="copy">Copier vers la semaine suivante</button>'}
+${empty?'<button class="main" id="btype" data-a="typeweek">Placer ma semaine type</button><p class="soft" style="margin-top:8px">Musculation lundi et vendredi, courses de 4 km mardi et 3 km jeudi, sentier de 5 km dimanche. Tu ajustes ensuite.</p>':'<button class="ghost" id="bcopy" style="width:100%" data-a="copy">Copier vers la semaine suivante</button>'}<button class="ghost" id="bimp" style="width:100%;margin-top:8px" data-a="importer">Importer un programme</button>
 <div class="row" style="margin-top:6px"><p class="soft" style="flex:1">Touche un jour pour l'ouvrir.</p>${crayon('bas.semaine')}</div></div>`}`;
   $('more')?.addEventListener('toggle',v=>{more=v.target.open});
 }
@@ -416,10 +428,14 @@ function grille(i){const c=fiche(i),t=today(),ds=mdays(month),f=force(c,ds),g=c.
 <div class="g7 fg" style="--h1:var(--${c.coul})">${'<span></span>'.repeat((dt(ds[0]).getDay()+6)%7)}${ds.map((s,k)=>`<button id="fd${s}" data-a="fday" data-v="${s}" ${s>t||g==='auto'?'disabled':''} class="${s>t?'fut':''} ${g==='num'&&s===fsel?'sel':''}" aria-pressed="${!!f(s)}" aria-label="${k+1}${g==='num'&&val(s,i)!=null?', '+nf(val(s,i)):''}" ${teinte(f(s))}>${k+1}</button>`).join('')}</div>${g==='num'&&fsel?`<div class="row" style="margin-top:12px"><b style="flex:1">${cap(fmt(fsel,{weekday:'short',day:'numeric',month:'short'}))}</b><button class="ic" id="fsm" data-a="fstep" data-v="-1" aria-label="Moins">–</button><span class="val hand">${val(fsel,i)==null?'–':nf(val(fsel,i))+' '+e(c.unite||'')}</span><button class="ic" id="fsp" data-a="fstep" data-v="1" aria-label="Plus">+</button></div>`:''}`}
 function fMaj(){const id=document.activeElement?.id,c=fiche(dlg.arg);$('fg').innerHTML=grille(dlg.arg);$('fc').innerHTML=coulBtns(c.coul);$('fh').textContent=c.ic+' '+c.nom;if(id)$(id)?.focus({preventScroll:true});progres()}
 const DL={
+importer:()=>head('Importer un programme')+`<div id="imz">${imHtml()}</div>`,
+programme:i=>{const p=pget(i),q=pinfo(p),W={};q.l.forEach(z=>(W[z.x.ps]=W[z.x.ps]||[]).push(z));return head('Mon programme')+`<label>Nom<input id="pno" value="${e(p.nom)}"></label><p class="soft" style="margin-top:8px">${q.f} sur ${pl(q.l.length,'séance')}.${p.course?` Course le ${e(long(p.course))}.`:''}</p><div class="ims">${Object.entries(W).map(([w,l])=>`<details ${+w===q.ici?'open':''}><summary><b>Semaine ${e(w)}</b><span class="mb"><i style="width:${l.filter(z=>z.x.fait).length/l.length*100}%"></i></span><span class="soft">${l.filter(z=>z.x.fait).length}/${l.length}</span></summary>${l.map(z=>`<button class="tx psl" data-a="voirjour" data-v="${z.d}"><b>${z.x.fait?'✓ ':''}${e(cat(z.x.type).ic)} ${e(desc(z.x))}</b><small>${e(court(z.d))}${z.x.jj?' · jour J':''}${z.x.saute?' · laissée passer':''}${z.x.note?' · '+e(z.x.note):''}</small></button>`).join('')}</details>`).join('')}</div>${q.reste?`<button class="ghost" style="width:100%;margin-top:16px" data-a="dlg" data-v="decaler" data-d="${e(i)}|${today()}">Décaler la suite d'une semaine</button>`:''}<button class="ghost" style="width:100%;margin-top:8px" data-a="progfin">${q.reste?'Retirer le programme':'Ranger le programme'}</button>${q.reste?'<p class="soft" style="margin-top:6px">Ce que tu as déjà fait reste dans ton carnet.</p>':''}`},
+deplacer:a=>{const[d,i]=a.split('|'),x=ses(d).find(y=>y.id===i);return head('Déplacer la séance')+`<p style="margin-top:12px"><b>${e(cat(x.type).ic)} ${e(desc(x))}</b><br><span class="soft">Prévue ${e(quand(d))}</span></p><div class="ims" id="djs">${Array.from({length:8},(_,k)=>add(today(),k)).filter(j=>j!==d).slice(0,7).map(j=>{const o=ses(j);return`<label class="chk imc"><input type="radio" name="dj" value="${j}"><span><b>${e(cap(quand(j)))}</b><small>${o.length?e(o.map(desc).join(', ')):'Libre'}</small></span></label>`}).join('')}</div><button class="main" id="dok" style="margin-top:14px" data-a="deplok" disabled>Choisis un jour</button>`},
+decaler:a=>{const[i,de]=a.split('|'),{p,G,P}=decale(i,de);return head("Décaler d'une semaine")+(G.length||P.length?`<p style="margin-top:12px">${pl(G.length,'séance')} ${G.length>1?'passent':'passe'} à la semaine suivante, à partir ${/^[aeiouyh]/i.test(quand(de))||de===today()?"d'":'de '}${e(de===today()?"aujourd'hui":quand(de))}.</p>${G.length?`<p class="soft" style="margin-top:8px">Première : ${e(desc(G[0].x))}, ${e(quand(G[0].v))}.<br>Dernière : ${e(desc(G.at(-1).x))}, ${e(long(G.at(-1).v))}.</p>`:''}${p.course?`<p class="avis">Ta course reste le ${e(long(p.course))}.${P.length?` ${pl(P.length,'séance')} n'${P.length>1?'entrent':'entre'} plus avant cette date et ${P.length>1?'seront retirées':'sera retirée'}.`:''}</p>`:''}<button class="main" style="margin-top:16px" data-a="decalok">Oui, décaler</button><button class="ghost" style="width:100%;margin-top:8px" data-a="close">Non, ne rien changer</button>`:'<p style="margin-top:12px">Il n\'y a plus rien à décaler.</p>')},
 stick:s=>{const k=skey(s),l={};on('act').forEach(c=>l['c:'+c.id]=[c.ic,c.nom]);['sentier','flamme','fleur'].forEach(i=>l[i]=STK[i]);if(k&&!l[k])l[k]=stk(k);
   return head(cap(fmt(s,{weekday:'long',day:'numeric',month:'long'})))+`<div class="stk">${Object.entries(l).map(([i,x])=>`<button data-a="stick" data-v="${e(i)}" aria-pressed="${i===k}"><span>${e(x[0])}</span>${e(x[1])}</button>`).join('')}</div>${k?'<button class="ghost" style="width:100%;margin-bottom:8px" data-a="stick" data-v="aucun">Retirer le collant</button>':''}<button class="main" data-a="goday">Ouvrir cette journée</button>`},
 plan:i=>{const x=ses(day).find(y=>y.id===i)||{type:on('act')[0]?.id||'autre'},l=names('act');if(!l[x.type])l[x.type]=cat(x.type).ic+' '+cat(x.type).nom;
-  return head(i?"Modifier l'activité":'Prévoir une activité')+`<label>Activité<select id="dty">${opt(l,x.type)}</select></label><label id="drun">Où ?<select id="dsu">${opt({'':'À décider',...SURF},x.surf||'')}</select></label><div class="two"><label id="dkl">Distance prévue (km)<input id="dkm" inputmode="decimal" enterkeyhint="done" value="${cv(x.pkm)}"></label><label>Durée prévue (min)<input id="dmi" inputmode="decimal" enterkeyhint="done" value="${cv(x.pmin)}"></label></div><label>Notes<input id="dno" value="${e(x.note)}"></label><button class="main" style="margin-top:18px" data-a="saveplan">Enregistrer</button>${i?'<button class="ghost" style="width:100%;margin-top:8px" data-a="delplan">Supprimer</button>':''}`},
+  return head(i?"Modifier l'activité":'Prévoir une activité')+`<label>Activité<select id="dty">${opt(l,x.type)}</select></label><label id="drun">Où ?<select id="dsu">${opt({'':'À décider',...SURF},x.surf||'')}</select></label><div class="two"><label id="dkl">Distance prévue (km)<input id="dkm" inputmode="decimal" enterkeyhint="done" value="${cv(x.pkm)}"></label><label>Durée prévue (min)<input id="dmi" inputmode="decimal" enterkeyhint="done" value="${cv(x.pmin)}"></label></div><label>Notes<input id="dno" value="${e(x.note)}"></label>${i?`<label>Jour<input type="date" id="dda" value="${day}"></label>`:''}<button class="main" style="margin-top:18px" data-a="saveplan">Enregistrer</button>${i?'<button class="ghost" style="width:100%;margin-top:8px" data-a="delplan">Supprimer</button>':''}`},
 why:()=>head('Mon pourquoi')+`<label>Une phrase à relire les jours difficiles<textarea id="gw" rows="3">${e(CF.pourquoi)}</textarea></label><button class="main" style="margin-top:14px" data-a="savewhy">Enregistrer</button>`,
 but:i=>{const b=CF.buts.find(x=>x.id===i)||{mes:'nb',cat:'tout',per:'sem'};
   return head(i?"Modifier l'objectif":'Nouvel objectif')+`<label>Mon objectif<input id="gt" value="${e(b.titre)}" placeholder="Bouger plus souvent"></label><label>Comment le mesurer ?<select id="gm">${opt(MES,b.mes)}</select></label>
@@ -454,7 +470,87 @@ function open(name,arg){dlg={name,arg};fsel=null;$('dlg').innerHTML=DL[name](arg
 const close=()=>$('dlg').close();
 $('dlg').addEventListener('close',()=>{dlg=null;render(true)});
 $('dlg').addEventListener('click',v=>{if(v.target===$('dlg')){const r=$('dlg').getBoundingClientRect();if(v.clientY<r.top||v.clientY>r.bottom||v.clientX<r.left||v.clientX>r.right)close()}});
-$('dlg').addEventListener('change',v=>{sync()});
+$('dlg').addEventListener('change',v=>{if(v.target.name==='dj'){$('dok').disabled=false;$('dok').textContent='Déplacer : '+quand(v.target.value)}sync()});
+
+// ---- programme importé ----
+let im=null;
+const COURSEPAR=()=>{const b=BU().find(b=>b.mes==='libre'&&b.date&&b.date>today());return b?.date||add(today(),70)};
+const lundiPro=()=>dt(today()).getDay()===1?today():add(mon(today()),7);
+const imNeuf=()=>({etape:1,txt:'',plan:null,nom:'',mode:'debut',date:lundiPro(),conflit:'deux',non:{},map:{},err:'',lit:false});
+const DEMANDE=`Convertis le programme d'entraînement ci-joint en tableau texte, avec exactement cet en-tête et une séance par ligne :
+Semaine | Jour | Activité | Distance | Durée | Notes
+1 | Mardi | Course | 5 km | 35 min | allure facile
+Utilise les jours en français (lundi à dimanche). Laisse une case vide si l'information manque. Pour un programme avec des dates, remplace les colonnes Semaine et Jour par une colonne Date (AAAA-MM-JJ). N'invente rien, n'ajoute pas les jours de repos et réponds seulement avec le tableau.`;
+const EXEMPLE=`Semaine 1
+Mardi : 4 km facile
+Jeudi : renforcement 30 min
+Dimanche : 5 km en sentier
+
+Semaine 2
+Mardi : 5 km facile
+Jeudi : 6 x 400 m, récup 1 min
+Samedi : yoga 30 min
+Dimanche : 6 km en sentier`;
+// place chaque séance à une vraie date
+function placer(){const S=im.plan.seances,N=Math.max(...S.map(x=>x.s))+1,C=im.mode==='course'?im.date:null,base=C?add(mon(C),-(N-1)*7):im.mode==='doc'?im.plan.debut:mon(im.date);
+  let r=-1;if(C){const f=S.map((x,i)=>[x,i]).filter(([x])=>x.s===N-1);r=(f.filter(([x])=>x.course).at(-1)||f.filter(([x])=>x.type==='course').at(-1)||f.at(-1))[1]}
+  return S.map((x,i)=>{const d=i===r?C:add(base,x.s*7+x.j),pq=d<today()?'déjà passée':C&&i!==r&&d>=C?'après la course':'',occ=ses(d).some(y=>!y.fait);
+    const saute=im.conflit==='garder'&&occ;return{...x,i,d,type:im.map[x.type]||x.type,pq,occ,garde:i===r,on:!saute&&(im.non[i]===undefined?!pq:!im.non[i])}})}
+const kms=l=>l.filter(x=>x.type==='course').reduce((a,x)=>a+(x.km||0),0);
+const joli=x=>[x.surf&&x.type==='course'?SURF[x.surf]:cat(x.type).nom,x.km&&nf(x.km)+' km',x.min&&dur(x.min)].filter(Boolean).join(' · ');
+const court=d=>fmt(d,{weekday:'short',day:'numeric',month:'short'}),long=d=>fmt(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+function imHtml(){
+  if(im.etape===1)return`<p style="margin-top:12px">Colle ton programme ou choisis un fichier. L'app le lit et te montre un aperçu avant d'ajouter quoi que ce soit.</p>
+<label>Mon programme<textarea id="imt" rows="8" placeholder="${e(EXEMPLE.split('\n').slice(0,4).join('\n'))}">${e(im.txt)}</textarea></label>
+<div class="chips"><button data-a="imex">Voir un exemple</button>${im.txt?'<button data-a="imvide">Effacer</button>':''}</div>
+<p id="imerr" role="alert" style="color:var(--rosed);margin-top:8px">${e(im.err)}</p>
+<button class="main" id="imlire" style="margin-top:10px" data-a="imlire" ${im.lit?'disabled':''}>${im.lit?'Lecture en cours…':'Lire mon programme'}</button>
+<label class="ghost" style="display:block;text-align:center;margin-top:8px;cursor:pointer;padding-top:11px">Choisir un fichier<input type="file" id="imf" accept=".xlsx,.csv,.tsv,.txt,.md,.ics,.pdf,.docx,text/plain,text/csv,text/calendar,application/pdf,image/*" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label>
+<p class="soft" style="margin-top:6px;text-align:center">Excel, CSV, calendrier (.ics), PDF, Word ou texte</p>
+<details id="imph" ${im.photo?'open':''}><summary class="hand">J'ai une photo</summary><p><b>Sur iPhone</b> : ouvre la photo, garde le doigt sur le texte, choisis « Tout sélectionner », puis « Copier ». Reviens ici et colle.</p><p style="margin-top:10px"><b>Si le programme est compliqué</b> : copie cette demande, envoie-la à Claude avec ta photo, puis colle sa réponse ici.</p><button class="ghost" style="width:100%;margin-top:10px" data-a="imdem">Copier la demande pour Claude</button></details>`;
+  const P=placer(),A=P.filter(x=>x.on),N=Math.max(...P.map(x=>x.s))+1,sem=Array.from({length:N},(_,s)=>P.filter(x=>x.s===s)),V=sem.map(l=>kms(l.filter(x=>x.on))),W=sem.map(l=>l.filter(x=>x.on).reduce((a,x)=>a+(x.min||0),0)),usekm=V.some(Boolean),B=usekm?V:W,mx=Math.max(...B,1);
+  const pas=P.filter(x=>x.pq==='déjà passée').length,occ=P.filter(x=>x.occ&&!x.pq).length,ty=[...new Set(im.plan.seances.map(x=>x.type))],dern=A.at(-1),C=im.mode==='course';
+  let haut=null;const V0=sem.map(kms);V0.forEach((v,i)=>{const m=Math.max(0,...V0.slice(Math.max(0,i-3),i));if(i&&m>=5&&v>m*1.3){const h=Math.round((v/m-1)*100);if(!haut||h>haut[1])haut=[i+1,h]}});
+  return`<button class="ghost" style="margin-top:12px" data-a="imret">‹ Revenir au texte</button><div class="imr"><b class="hand">${pl(A.length,'séance')}</b><span>${pl(N,'semaine')}${usekm?` · ${nf(V.reduce((a,b)=>a+b,0))} km de course`:''}</span></div>
+<label>Nom du programme<input id="imn" value="${e(im.nom)}"></label>
+<p class="lab">Quand ?</p><div class="chips">${im.plan.debut?`<button data-a="immode" data-v="doc" aria-pressed="${im.mode==='doc'}">Dates du document</button>`:''}<button data-a="immode" data-v="debut" aria-pressed="${im.mode==='debut'}">Date de début</button><button data-a="immode" data-v="course" aria-pressed="${C}">Date de ma course</button></div>
+${im.mode==='doc'?'':`<label>${C?'Jour de la course':'Je commence la semaine du'}<input type="date" id="imd" value="${e(im.date)}"></label>`}
+<p class="soft" style="margin-top:6px">${dern?`Du ${e(court(A[0].d))} au ${e(long(A.reduce((a,x)=>x.d>a?x.d:a,A[0].d)))}.`:''}${C?` La dernière ${P.find(x=>x.garde)?.type==='course'?'course':'séance'} du programme tombe le jour J.`:''}</p>
+${pas?`<p class="avis">${pl(pas,'séance')} ${pas>1?'tombent':'tombe'} avant aujourd'hui et ${pas>1?'ne sont pas cochées':"n'est pas cochée"}.${C?' Le programme est plus long que le temps qui reste : tu commencerais en cours de route.':''}</p>`:''}
+${haut?`<p class="avis">Semaine ${haut[0]} : ${haut[1]} % de kilomètres de plus que les semaines d'avant. Vérifie que ça te convient.</p>`:''}
+${occ?`<p class="lab">${pl(occ,'séance')} ${occ>1?'tombent':'tombe'} un jour où quelque chose est déjà prévu</p><div class="chips">${[['deux','Garder les deux'],['remplacer','Remplacer par le programme'],['garder','Garder ce qui est prévu']].map(([k,t])=>`<button data-a="imconf" data-v="${k}" aria-pressed="${im.conflit===k}">${t}</button>`).join('')}</div><p class="soft" style="margin-top:4px">Ce que tu as déjà fait ne change jamais.</p>`:''}
+<details id="imty"><summary class="hand">Activités reconnues</summary><p class="soft">Change une correspondance si l'app s'est trompée.</p>${ty.map(t=>`<label>${e(cat(t).ic)} ${e(cat(t).nom)} (${im.plan.seances.filter(x=>x.type===t).length})<select data-imty="${e(t)}" id="ity${e(t)}">${opt({...(CF.cats.some(c=>c.id===t&&!c.off)?{}:{[t]:cat(t).ic+' '+cat(t).nom}),...names('act')},im.map[t]||t)}</select></label>`).join('')}</details>
+<p class="lab">Aperçu</p><p class="soft">Décoche ce que tu ne veux pas ajouter.</p><div class="ims">${sem.map((l,s)=>l.length?`<details data-s="${s}" ${im.ouv?.[s]??s===Math.min(...A.map(x=>x.s),N)?'open':''}><summary><b>Semaine ${s+1}</b><span class="mb"><i style="width:${B[s]/mx*100}%"></i></span><span class="soft">${usekm?nf(V[s])+' km':dur(W[s])}</span></summary>${l.map(x=>`<label class="chk imc"><input type="checkbox" id="imc${x.i}" data-imc="${x.i}" ${x.on?'checked':''} ${im.conflit==='garder'&&x.occ?'disabled':''}><span><b>${e(cat(x.type).ic)} ${e(joli(x))}</b><small>${e(court(x.d))}${x.garde?' · jour J':''}${x.pq?' · '+x.pq:x.occ?' · autre chose est prévu':''}${x.note?' · '+e(x.note):''}</small></span></label>`).join('')}</details>`:'').join('')}</div>
+${im.plan.ignore.length?`<details id="imig"><summary class="hand">${pl(im.plan.ignore.length,'ligne')} non ${im.plan.ignore.length>1?'reconnues':'reconnue'}</summary><p class="soft">Souvent des titres ou des conseils. Si une séance s'y trouve, reviens au texte pour la récrire, par exemple « Mardi : 5 km ».</p><ul>${im.plan.ignore.slice(0,30).map(x=>`<li>${e(x.slice(0,160))}</li>`).join('')}</ul></details>`:''}
+<div class="imb"><button class="main" id="imok" data-a="imok" ${A.length?'':'disabled'}>${A.length?`Ajouter ${pl(A.length,'séance')} à mon calendrier`:'Rien à ajouter'}</button></div>`}
+function imMaj(){if(dlg?.name!=='importer')return;const id=document.activeElement?.id,y=$('dlg').scrollTop;$('imz').innerHTML=imHtml();$('dlg').scrollTop=y;if(id&&id!=='dlg')$(id)?.focus({preventScroll:true})}
+function imRecu(p,nom){im.lit=false;if(!p?.seances.length){im.err=p?.image?"Ce PDF est une image : l'app ne peut pas en lire le texte. Regarde « J'ai une photo ».":"Je n'ai trouvé aucune séance. Écris le jour et l'activité, par exemple « Mardi : 5 km facile ».";if(p?.image)im.photo=true;imMaj();return}
+  Object.assign(im,{etape:2,plan:p,err:'',non:{},map:{},ouv:null,nom:nom||im.nom||'Mon programme',mode:p.debut&&p.debut>=add(today(),-6)?'doc':'debut'});if(im.mode==='debut')im.date=lundiPro();imMaj();$('dlg').scrollTop=0}
+async function imFichier(f){im.err='';im.lit=true;imMaj();const x=f.name.toLowerCase().split('.').pop(),nom=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,60);Lecture.cats=on('act');
+  try{if(f.size>2e7)throw{m:'Ce fichier est trop gros (20 Mo au maximum).'};
+    if(/^image\//.test(f.type)||/^(jpe?g|png|heic|webp|gif)$/.test(x)){im.photo=true;throw{m:"L'app ne peut pas lire une photo directement, mais ton iPhone le peut : regarde « J'ai une photo »."}}
+    if(/^(xls|numbers|pages|doc)$/.test(x))throw{m:'Ce format ne se lit pas ici. Enregistre-le en '+(/xls|numbers/.test(x)?'.xlsx ou .csv':'PDF ou .docx')+', ou copie son texte.'};
+    const b=await f.arrayBuffer();let p;if(x==='xlsx')p=await Lecture.xlsx(b);else if(x==='docx')p=await Lecture.docx(b);else if(x==='pdf'||f.type==='application/pdf')p=await Lecture.pdf(b);else{let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1252').decode(b)}if(x!=='ics')im.txt=t.slice(0,2e5);p=Lecture.lire(t)}
+    imRecu(p,nom)}catch(z){im.lit=false;im.err=z?.m||"Ce fichier n'a pas pu être lu. Essaie de copier son texte et de le coller ici.";imMaj()}}
+function imAjout(){const A=placer().filter(x=>x.on);if(!A.length)return;const id=uid(),par={};A.forEach(x=>(par[x.d]=par[x.d]||[]).push(x));const ds=Object.keys(par).sort(),av=cp(CF),u=undoDays(ds);
+  ds.forEach(d=>edit(d,q=>{const S=(q.seances||[]).filter(y=>y.fait||im.conflit!=='remplacer');par[d].forEach(x=>S.push({id:uid(),type:x.type,surf:x.surf,pkm:x.km,pmin:x.min,note:x.note,fait:false,prog:id,ps:x.s+1,...(x.garde?{jj:true}:{})}));q.seances=S}));
+  editCfg(c=>{c.progs=[...(c.progs||[]),{id,nom:im.nom.trim()||'Mon programme',...(im.mode==='course'?{course:im.date}:{})}]});
+  tab=0;month=ds[0].slice(0,7);im=null;close();scrollTo(0,debut());toast(`${pl(A.length,'séance')} dans ton calendrier.`,()=>{u();setCfg(av);later('reglages')})}
+// ---- suivi du programme ----
+const pget=id=>CF.progs.find(p=>p.id===id);
+const pses=id=>Object.keys(days).sort().flatMap(d=>ses(d).filter(x=>x.prog===id).map(x=>({d,x})));
+function pinfo(p){const l=pses(p.id),t=today(),f=l.filter(q=>q.x.fait).length,rat=l.filter(q=>!q.x.fait&&!q.x.saute&&q.d<t&&q.d>=add(t,-10)),pro=l.find(q=>!q.x.fait&&q.d>=t),N=Math.max(0,...l.map(q=>q.x.ps||0)),ici=l.filter(q=>mon(q.d)===mon(t)).at(-1)?.x.ps||pro?.x.ps||N;return{l,f,rat,pro,N,ici,reste:l.filter(q=>!q.x.fait&&q.d>=t).length}}
+const quand=d=>d===today()?"aujourd'hui":d===add(today(),1)?'demain':fmt(d,{weekday:'long',day:'numeric',month:'long'});
+function carteProg(p){const q=pinfo(p),id=e(p.id),r=q.rat.at(-1);
+  return`<div class="pg"><button class="tx" id="pv${id}" data-a="dlg" data-v="programme" data-d="${id}"><span class="row"><b style="flex:1">${e(p.nom)}</b><span class="hand bv">${q.f} <small>sur ${q.l.length}</small></span></span><span class="bar"><i style="width:${q.l.length?q.f/q.l.length*100:0}%;background:var(--ocre)"></i></span><small>${q.pro?`Semaine ${q.ici} sur ${q.N}`:'Programme terminé, bravo !'}${p.course&&p.course>=today()?` · course ${p.course===today()?"aujourd'hui !":'dans '+pl(Math.round((dt(p.course)-dt(today()))/864e5),'jour')}`:''}</small></button>
+${q.pro?`<button class="proch" id="pp${id}" data-a="voirjour" data-v="${q.pro.d}"><span class="gi">${e(cat(q.pro.x.type).ic)}</span><span><small>Prochaine séance, ${e(quand(q.pro.d))}</small><b>${e(desc(q.pro.x))}</b>${q.pro.x.note?`<small>${e(q.pro.x.note)}</small>`:''}</span></button>`:''}
+${r?`<div class="rate"><p><b>${e(desc(r.x))}</b>, ${e(quand(r.d))}, n'est pas cochée. Ça arrive ! Que veux-tu faire ?</p><div class="chips"><button id="ra1${id}" data-a="ratefait" data-v="${r.d}|${e(r.x.id)}">Je l'ai faite</button><button id="ra2${id}" data-a="dlg" data-v="deplacer" data-d="${r.d}|${e(r.x.id)}">La déplacer</button><button id="ra3${id}" data-a="dlg" data-v="decaler" data-d="${id}|${r.d}">Tout décaler d'une semaine</button><button id="ra4${id}" data-a="passer" data-v="${r.d}|${e(r.x.id)}">Laisser passer</button></div></div>`:''}</div>`}
+function decale(id,de){const p=pget(id),L=pses(id).filter(q=>!q.x.fait&&!q.x.saute&&q.d>=de&&!(p.course&&q.x.jj)),G=[],P=[];L.forEach(q=>{const v=add(q.d,7);p.course&&v>=p.course?P.push(q):G.push({...q,v})});return{p,G,P}}
+function deplace(d,id,v){let x;edit(d,q=>{x=q.seances.find(y=>y.id===id);q.seances=q.seances.filter(y=>y.id!==id)});if(x){delete x.saute;edit(v,q=>{(q.seances=q.seances||[]).push(x)})}}
+document.addEventListener('input',v=>{const t=v.target;if(!im||dlg?.name!=='importer')return;if(t.id==='imt'){im.txt=t.value;im.err=''}else if(t.id==='imn')im.nom=t.value});
+document.addEventListener('change',v=>{const t=v.target;if(!im||dlg?.name!=='importer')return;if(t.id==='imf'){const f=t.files[0];t.value='';if(f)imFichier(f)}else if(t.id==='imd'){if(t.value){im.date=t.value;im.non={};im.ouv=null;imMaj()}}else if(t.dataset.imc!=null){im.non[t.dataset.imc]=!t.checked;imMaj()}else if(t.dataset.imty){im.map[t.dataset.imty]=t.value;imMaj()}});
+document.addEventListener('toggle',v=>{const s=v.target.dataset?.s;if(im&&s!=null)(im.ouv=im.ouv||{})[s]=v.target.open},true);
+document.addEventListener('change',v=>{if(v.target.id==='pno'&&dlg?.name==='programme'&&v.target.value.trim())editCfg(c=>{c.progs.find(p=>p.id===dlg.arg).nom=v.target.value.trim()})});
 
 // ---- actions ----
 const upS=(id,f,ms)=>edit(day,d=>{const x=d.seances?.find(y=>y.id===id);if(x)f(x)},ms);
@@ -469,7 +565,20 @@ document.addEventListener('input',v=>{if(!v.target.dataset?.pc)return;const c=[0
 const majPal=()=>document.querySelectorAll('.pal').forEach(x=>x.setAttribute('aria-pressed',x.id==='pa'+(CF.palette?.id||'herbier')));
 const basNav=()=>getComputedStyle(document.querySelector('nav')).position==='fixed';
 const debut=()=>document.querySelector('main').offsetTop-(basNav()?0:document.querySelector('nav').offsetHeight);
+const deuxU=ks=>{const a=undoDays(ks),b=undoCfg();return()=>{a();b()}};
 const A={
+importer:()=>{im=im||imNeuf();open('importer')},
+imex:()=>{im.txt=EXEMPLE;im.err='';imMaj()},imvide:()=>{im.txt='';imMaj();$('imt').focus()},
+imlire:()=>{Lecture.cats=on('act');im.txt=$('imt').value;if(!im.txt.trim()){im.err="Colle d'abord ton programme, ou choisis un fichier.";imMaj();return}im.nom='';try{imRecu(Lecture.lire(im.txt.slice(0,2e5)))}catch{imRecu(null)}},
+imdem:async()=>{try{await navigator.clipboard.writeText(DEMANDE);toast('Demande copiée. Colle-la dans Claude avec ta photo.')}catch{im.txt=DEMANDE;imMaj();$('imt').select()}},
+immode:v=>{im.mode=v;im.non={};im.ouv=null;if(v==='course')im.date=COURSEPAR();if(v==='debut')im.date=lundiPro();imMaj()},
+imconf:v=>{im.conflit=v;imMaj()},imret:()=>{im.etape=1;imMaj();$('dlg').scrollTop=0},imok:imAjout,
+voirjour:v=>{day=v;tab=1;if(dlg)close();render(true);scrollTo(0,debut())},
+ratefait:v=>{const[d,i]=v.split('|'),u=undoDays([d]);edit(d,q=>{q.seances.find(x=>x.id===i).fait=true});toast('Bravo, c\'est noté.',u)},
+passer:v=>{const[d,i]=v.split('|'),u=undoDays([d]);edit(d,q=>{q.seances.find(x=>x.id===i).saute=true});toast('On continue avec la suite.',u)},
+deplok:()=>{const v=document.querySelector('[name=dj]:checked')?.value;if(!v)return;const[d,i]=dlg.arg.split('|'),u=undoDays([d,v]);deplace(d,i,v);close();toast('Séance déplacée : '+quand(v)+'.',u)},
+decalok:()=>{const[i,de]=dlg.arg.split('|'),{G,P}=decale(i,de),u=deuxU([...new Set([...G.flatMap(q=>[q.d,q.v]),...P.map(q=>q.d)])]);P.forEach(q=>edit(q.d,z=>{z.seances=z.seances.filter(x=>x.id!==q.x.id)}));[...G].reverse().forEach(q=>deplace(q.d,q.x.id,q.v));close();toast(`${pl(G.length,'séance')} ${G.length>1?'décalées':'décalée'} d'une semaine.`,u)},
+progfin:()=>{const i=dlg.arg,L=pses(i).filter(q=>!q.x.fait),u=deuxU([...new Set(L.map(q=>q.d))]);if(L.some(q=>q.d>=today()))L.filter(q=>q.d>=today()).forEach(q=>edit(q.d,z=>{z.seances=z.seances.filter(x=>x.id!==q.x.id)}));editCfg(c=>{c.progs.find(p=>p.id===i).off=true});close();toast('Programme retiré. Ce que tu as fait est gardé.',u)},
 pal:v=>{editCfg(c=>{c.palette={id:v}});majPal();[0,1,2,3,4,5].forEach(i=>$('pc'+i).value=palette()[i?i+1:0]);render(true)},
 paldef:()=>{const u=undoCfg();editCfg(c=>{c.palette={id:'herbier'};c.teintes={}});close();toast('Couleurs de départ remises.',u)},
 teinte:(v,b)=>editCfg(c=>{c.teintes[b.dataset.k]=v}),
@@ -487,7 +596,7 @@ surf:(v,b)=>upS(b.dataset.d,x=>{x.surf=x.surf===v?null:v}),
 hab:v=>coche(day,v),
 stick:v=>{edit(dlg.arg,d=>{d.collant=v});close()},
 goday:()=>{day=dlg.arg;tab=1;more=true;close();$('p1').scrollIntoView()},
-saveplan:()=>{const t=$('dty').value,f=x=>{x.type=t;x.surf=t==='course'&&$('dsu').value||null;x.pkm=cat(t).dist?num(V('dkm')):null;x.pmin=num(V('dmi'));x.note=V('dno')},id=dlg.arg;if(id)upS(id,f);else edit(day,d=>{const x={id:uid(),fait:false};f(x);(d.seances=d.seances||[]).push(x)});close()},
+saveplan:()=>{const t=$('dty').value,f=x=>{x.type=t;x.surf=t==='course'&&$('dsu').value||null;x.pkm=cat(t).dist?num(V('dkm')):null;x.pmin=num(V('dmi'));x.note=V('dno')},id=dlg.arg;const v=V('dda');if(id){const u=undoDays([day,...(v&&v!==day?[v]:[])]);upS(id,f);if(v&&v!==day){deplace(day,id,v);close();toast('Déplacée au '+fmt(v,{weekday:'long',day:'numeric',month:'long'})+'.',u);return}}else edit(day,d=>{const x={id:uid(),fait:false};f(x);(d.seances=d.seances||[]).push(x)});close()},
 delplan:()=>{const u=undoDays([day]),id=dlg.arg;edit(day,d=>{d.seances=d.seances.filter(x=>x.id!==id)});close();toast('Activité supprimée.',u)},
 savewhy:()=>{editCfg(c=>{c.pourquoi=V('gw')});close()},
 butok:v=>editCfg(c=>{const b=c.buts.find(x=>x.id===v);b.fait=!b.fait}),
