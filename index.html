@@ -134,6 +134,7 @@ dialog>.row:first-child{position:sticky;top:0;z-index:4;background:var(--card);p
 @keyframes monte{from{transform:translateY(40px);opacity:.4}}}
 .pied{text-align:center;margin-top:22px}.pied .ghost{margin:4px}.inst{display:flex;gap:12px;align-items:center;background:var(--sagel);border-radius:12px;padding:10px 12px;margin-top:16px}.inst span{flex:1;font-weight:600}.inst .main{width:auto}
 header{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+@media(min-width:701px){header{padding-bottom:calc(min(21.5vw,330px) + 4px)}header>svg{height:min(21.5vw,330px)}}
 </style>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="barre" hidden><button class="ghost" id="brange" data-a="dlg" data-v="tiroir">Rangé</button><button class="main" id="bfin" data-a="perso">✓ Fini</button></div><div id="toast" role="status" hidden></div>
