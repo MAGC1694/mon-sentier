@@ -8,7 +8,7 @@ Carnet de santé et d'activités, en français, pensé pour le téléphone. Une 
 
 ## Installer sur iPhone
 
-Ouvrir la page dans Safari, toucher Partager, puis « Sur l'écran d'accueil ».
+Ouvrir la page dans Safari ou Chrome, toucher Partager, puis « Sur l'écran d'accueil ».
 
 ## Modifier
 
