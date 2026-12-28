@@ -27,8 +27,8 @@ const Lecture = (() => {
   }
   // ---- une séance ----
   const TYPES = [
-    ['course', /\b(course|courir|cours\b|footing|jog\w*|run\w*|endurance|ef\b|vma|seuil|threshold|tempo|fraction\w*|interval\w*|allure|sortie longue|sl\b|long run|trail|sentier|cotes?|hills?|fartlek|sprints?|accelerations?|strides?|recup\w* active en course)/],
-    ['muscu', /\b(muscu\w*|renfo\w*|force|strength|gainage|core|poids|halteres?|squats?|ppg|weights?|gym|hiit|circuit)\b/],
+    ['course', /\b(course|sorties?|courir|cours\b|footing|jog\w*|run\w*|endurance|ef\b|vma|seuil|threshold|tempo|fraction\w*|interval\w*|allure|sortie longue|sl\b|long run|trail|sentier|cotes?|hills?|fartlek|sprints?|accelerations?|strides?|recup\w* active en course)/],
+    ['muscu', /\b(muscu\w*|rowing|tractions?|pompes?|developpe\w*|souleve\w*|fentes?|planche|burpees?|deadlift|bench|abdos?|abdominaux|dips|curls?|presse|mollets?|fessiers?|haut du corps|bas du corps|renfo\w*|force|strength|gainage|core|poids|halteres?|squats?|ppg|weights?|gym|hiit|circuit)\b/],
     ['yoga', /\b(yoga|mobilite|etirements?|stretch\w*|pilates|souplesse|foam)\b/],
     ['velo', /\b(velo|bike|biking|cycl\w*|spinning|bicyclette)\b/],
     ['rando', /\b(rando\w*|hik\w*|raquettes?)\b/],
@@ -38,45 +38,73 @@ const Lecture = (() => {
   const n = x => parseFloat(String(x).replace(',', '.'));
   const N = '(\\d+(?:[.,]\\d+)?)';
   const sansAllure = t => t.replace(/[,(]\s*(?:recup\w*|rest|repos|recovery|r\s*=)[^,)+;]*/g, ' ').replace(/\d+\s*(?:[:'’h]\s*\d{0,2}|min(?:utes?)?\s*\d{0,2})?\s*(?:min|'|’|")?\s*(?:\/|par|per)\s*(?:km|mi(?:le)?)\b/g, ' ').replace(/\d+(?:[.,]\d+)?\s*(?:km|mi)\s*\/\s*h\b/g, ' ');
-  function mesure(t0) { // distance et durée d'un morceau de texte
-    const t = sansAllure(net(t0)); let km = null, min = null, m;
-    if ((m = t.match(new RegExp(`(\\d+)\\s*(?:x|×|\\*|fois)\\s*${N}\\s*(km|k\\b|mi\\b|miles?|m\\b|metres?)`)))) km = +m[1] * n(m[2]) * (/^k/.test(m[3]) ? 1 : /^mi/.test(m[3]) ? 1.609 : .001);
-    else if ((m = t.match(new RegExp(`${N}\\s*(?:-|–|a|to)\\s*${N}\\s*(km|k\\b|mi\\b|miles?)`)))) km = (n(m[1]) + n(m[2])) / 2 * (/^k/.test(m[3]) ? 1 : 1.609);
-    else if ((m = t.match(new RegExp(`${N}\\s*(km|kilometres?|k\\b|mi\\b|miles?)`)))) km = n(m[1]) * (/^k/.test(m[2]) ? 1 : 1.609);
-    if ((m = t.match(/(\d+)\s*(?:x|×|\*|fois)\s*(\d+)\s*(?:min|'|’|mn)/))) min = +m[1] * +m[2];
-    else if ((m = t.match(/\b(\d{1,2})\s*(?:h|hrs?|heures?|hours?)\s*(\d{1,2})?(?!\w)/))) min = +m[1] * 60 + +(m[2] || 0);
-    else if ((m = t.match(/\b(\d{1,3})\s*(?:-|–|a|to)\s*(\d{1,3})\s*(?:min\w*|mn|'|’)/))) min = (+m[1] + +m[2]) / 2;
-    else if ((m = t.match(/\b(\d{1,3})\s*(?:min\w*|mn|'|’)(?!\w)/))) min = +m[1];
-    else if ((m = t.match(/\b(\d):([0-5]\d)(?::\d\d)?\b/))) min = +m[1] * 60 + +m[2];
-    return { km: km && km < 500 ? Math.round(km * 10) / 10 : null, min: min && min < 1500 ? Math.round(min) : null };
+  // pauses et marche de récupération : ni l'activité, ni sa durée
+  const DUR = `\\d+\\s*(?:''|"|”|s\\b|sec\\w*)|\\d+\\s*(?:'|’|min\\w*|mn)\\s*(?:\\d+\\s*(?:''|"|”|s\\b|sec\\w*)?)?`;
+  const PAUSE = new RegExp(`(?:${DUR})\\s*(?:de\\s+)?(?:pause|passif|marche(?!\\s*(?:active|rapide))|repos|recup\\w*|trot\\w*|rest|recovery|walk(?:ing)?\\s+(?:rest|recovery))`, 'g');
+  const sansPause = t => t.replace(/[”“″]/g, '"').replace(/[’′]/g, "'").replace(/''/g, '"').replace(/recup\w*\s*(?:\(option\w*\))?\s*:[^+]*$/g, ' ').replace(PAUSE, ' ').replace(/echauff\w*\.?\s*(?:\(option\w*\))?\s*:\s*(?=$|\+|seance)/g, ' ');
+  const ar = (x, p = 100) => x ? Math.round(x * p) / p : null;
+  function un(t) { // première mesure d'un bout de texte sans parenthèse à répéter
+    let km = null, min = null, m; const U = x => /^k/.test(x) ? 1 : /^mi/.test(x) ? 1.609 : .001;
+    if ((m = t.match(new RegExp(`(\\d+)\\s*(?:x|×|\\*|fois)\\s*${N}\\s*(km|k\\b|mi\\b|miles?|m\\b|metres?)`)))) km = +m[1] * n(m[2]) * U(m[3]);
+    else if ((m = t.match(new RegExp(`${N}\\s*(?:km)?\\s*(?:-|–|a|to)\\s*${N}\\s*(km|k\\b|mi\\b|miles?)`)))) km = (n(m[1]) + n(m[2])) / 2 * U(m[3]);
+    else if ((m = t.match(new RegExp(`${N}\\s*(km|kilometres?|k\\b|mi\\b|miles?)`)))) km = n(m[1]) * U(m[2]);
+    else if ((m = t.match(/\b(\d{3,5})\s*(?:m|metres?)\b/))) km = +m[1] / 1000;
+    if ((m = t.match(/(\d+)\s*(?:x|×|\*|fois)\s*(\d{2})\s*\/\s*(\d{2})\b/))) min = +m[1] * (+m[2] + +m[3]) / 60;
+    else if ((m = t.match(/(\d+)\s*(?:x|×|\*|fois)\s*(\d+)\s*(?:min\w*|mn|')(?!')(?:[^+\/]*\/\s*(\d+)\s*(?:min\w*|mn|')(?!'))?/))) min = +m[1] * (+m[2] + +(m[3] || 0));
+    else if ((m = t.match(/\b(\d{1,2})\s*(?:h|hrs?|heures?|hours?)\s*(\d{1,2})?(?!\w)/)) && +m[1] < 6) min = +m[1] * 60 + +(m[2] || 0);
+    else if ((m = t.match(/\b(\d{1,3})\s*(?:-|–|a|to)\s*(\d{1,3})\s*(?:min\w*|mn|')(?!')/))) min = (+m[1] + +m[2]) / 2;
+    else if ((m = t.match(/\b(\d{1,3})\s*(?:min\w*|mn|')(?![\w'])/))) min = +m[1];
+    else if ((m = t.match(/\b(?:en|in)\s+([1-9]\d):[0-5]\d\b(?!:)/))) min = +m[1];
+    else if ((m = t.match(/\b([0-5]):([0-5]\d)(?::\d\d)?\b/))) min = +m[1] * 60 + +m[2];
+    return { km, min };
+  }
+  // découpe aux « + », aux étiquettes et aux virgules qui annoncent une nouvelle partie, sans couper dans les parenthèses
+  function parts(t) {
+    const out = ['']; let p = 0;
+    t = t.replace(/(?:^|\s)(echauff\w*\.?|warm[- ]?up|retour au calme|cool[- ]?down|seance|corps de seance)\s*(?:\([^)]*\))?\s*:/g, ' + ').replace(/,\s*(?=(?:\d+\s*(?:x|×|\*|fois)\s*\d|retour au calme|echauff|puis|cool))/g, ' + ').replace(/;|\bpuis\b|\bthen\b/g, ' + ').replace(/(\d)\s*(?=\+)/g, '$1 ');
+    for (const c of t) { if (c === '(') p++; if (c === ')') p = Math.max(0, p - 1); if (c === '+' && !p) out.push(''); else out[out.length - 1] += c; }
+    return out.map(x => x.trim()).filter(Boolean);
+  }
+  function somme(t) {
+    const P = parts(t); let km = 0, min = 0;
+    for (const q of P) {
+      const g = q.match(/^\D{0,20}?(?:(\d+)\s*(?:x|×|\*|fois|series? de)\s*)?\(((?:[^()]|\([^()]*\))*)\)/);
+      if (g && (g[1] || /\+|\*|\bx\b|\d\s*x/.test(g[2]))) { const k = +(g[1] || 1), z = somme(g[2]); km += k * z.km; min += k * z.min; continue; }
+      const z = un(P.length > 1 || !/\(/.test(q) ? q : q); km += z.km || 0; min += z.min || 0;
+    }
+    return { km, min, plusieurs: P.length > 1 };
+  }
+  function mesure(t0) { // distance et durée d'une séance
+    const z = somme(sansPause(sansAllure(net(t0)).replace(/\b(?:[6-9]|1\d|2[0-3])\s*h\s*(?:[0-5]\d)?\b(?!\w)/g, ' '))), km = z.km && z.km < 500 ? ar(z.km, 10) : null, min = z.min && z.min < 1000 ? Math.round(z.min) || null : null;
+    return { km, min: z.plusieurs && km ? null : min };
   }
   function typeDe(t0, cats) {
-    const t = net(t0);
-    for (const c of cats) { const k = net(c.nom).trim(); if (k.length > 3 && !['course', 'marche'].includes(k) && t.includes(k)) return c.id; }
+    const t = sansPause(net(t0));
+    for (const c of cats) { const k = net(c.nom).trim(); if (k.length > 3 && !['course', 'marche'].includes(k) && new RegExp(`(?:^|\\W)${k.replace(/[^\w ]/g, '.')}(?:$|\\W)`).test(t)) return c.id; }
     return TYPES.find(x => x[1].test(t))?.[0] || null;
   }
   const propre = s => String(s).replace(/\s+/g, ' ').replace(/^[\s:;,.|•·*–—\-→>]+|[\s:;,|•·*–—\-→]+$/g, '').trim();
+  const VIDE = /^(?:[_\-–—.x/\s]+|n\/a|rien|aucune?)$/i;
   function seancesDe(txt, cats = []) { // null : pas une séance ; [] : repos
-    const s = propre(txt); if (!s) return null;
+    if (VIDE.test(String(txt)) && String(txt).trim()) return [];
+    const s = propre(String(txt).replace(/_+/g, ' ')); if (!s) return null;
     const t = net(s), g = mesure(s), ty = typeDe(s, cats);
-    if (REPOS.test(t) && !g.km && !g.min && (!ty || /^(repos|rest|off)\b/.test(t))) return [];
+    if (REPOS.test(t.replace(PAUSE, ' ')) && !g.km && !g.min && (!ty || /^\W*(repos|rest|off|conge)\b/.test(t))) return [];
     if (!ty && !g.km && !g.min) return null;
-    const out = [];
-    for (const b of s.split(/\s*(?:\+|;|\bpuis\b|\bthen\b)\s*/i)) {
-      if (!b) continue; const k = typeDe(b, cats), m = mesure(b), der = out.at(-1);
-      if (der && (!k || k === der.type)) { if (m.km) der.km = Math.round(((der.km || 0) + m.km) * 10) / 10; if (m.min) der.min = (der.min || 0) + m.min; der.note += ' + ' + b; }
-      else out.push({ type: k || ty || 'course', ...m, note: b });
-    }
-    for (const x of out) {
-      const q = net(x.note); x.surf = x.type !== 'course' ? null : /tapis|treadmill/.test(q) ? 'tapis' : /trail|sentier/.test(q) ? 'sentier' : null;
-      x.course = x.type === 'course' && /\b(jour j|jour de (?:la )?course|race|competition|course officielle)\b/.test(q);
+    // plusieurs activités dans la même case : « Renfo + yoga 20 min »
+    const out = []; let p = 0, b = ''; const bouts = [];
+    for (const c of s.replace(/\s+(?:puis|then)\s+/gi, ' + ')) { if (c === '(') p++; if (c === ')') p = Math.max(0, p - 1); if ((c === '+' || c === ';') && !p) { bouts.push(b); b = ''; } else b += c; } bouts.push(b);
+    for (const x of bouts.map(x => x.trim()).filter(Boolean)) { const k = typeDe(x, cats), der = out.at(-1); if (der && (!k || !der.k || k === der.k)) { der.k ||= k; der.note += ' + ' + x; } else out.push({ k, note: x }); }
+    return out.map(o => {
+      const m = out.length > 1 ? mesure(o.note) : g, type = o.k || (out.length > 1 ? 'course' : ty) || 'course', q = net(o.note);
       // la note ne répète pas ce qui est déjà affiché
       const reste = q.replace(/\d+(?:[.,]\d+)?\s*(?:km|k|min(?:utes?)?|mn|h|')\b/g, '').replace(/\b(course|courir|run|musculation|muscu|renfo|renforcement|musculaire|yoga|velo|marche|randonnee|de|en|a|pied|sentier|trail|tapis)\b/g, '').replace(/[^a-z0-9]/g, '');
-      x.note = reste ? propre(x.note).slice(0, 300) : '';
-    }
-    return out;
+      return { type, km: m.km, min: m.min, surf: type !== 'course' ? null : /tapis|treadmill/.test(q) ? 'tapis' : /trail|sentier/.test(q) ? 'sentier' : null, course: type === 'course' && JOURJ.test(q), note: reste ? propre(o.note).slice(0, 500) : '' };
+    });
   }
+  const JOURJ = /\b(jour j|jour de (?:la )?course|race|competition|course officielle|test \d+|c'est aujourd'hui)\b/;
   // ---- texte libre ----
+  const HORS = /^\W*(total|totaux|conseils?|astuces?|objectifs?|volume|charge|legende|remarques?|notes?|important|attention|nb|tips?|goal|materiel|page \d)\b/;
   const REP = { 1: [5], 2: [1, 5], 3: [1, 3, 6], 4: [1, 3, 5, 6], 5: [0, 1, 3, 5, 6], 6: [0, 1, 2, 3, 5, 6], 7: [0, 1, 2, 3, 4, 5, 6] };
   const NOMJ = JOURS.flat().join('|');
   function jours(l) { // positions des jours nommés dans une ligne
@@ -86,7 +114,7 @@ const Lecture = (() => {
   }
   function texte(brut, cats) {
     const L = brut.split(/\r?\n/).map(l => l.replace(/\*\*|__|^#+\s*|^\s*>\s*/g, '').normalize('NFC')), S = [], ignore = [];
-    let sem = [0], vuSem = false, der = -1, attente = null, sansJour = [], dates = false, trou = true;
+    let sem = [0], vuSem = false, der = -1, attente = null, sansJour = [], dates = false, trou = true, titres = {}, moisC = null, base = null;
     const met = (s, js, x) => js.forEach(j => s.forEach(k => x.forEach(y => S.push({ s: k, j, ...y }))));
     const vide = () => { if (!sansJour.length) return; const k = sansJour; sansJour = [];
       if (k.length === 7) k.forEach((x, j) => met(sem, [j], x)); else { const a = k.filter(x => x.length); (REP[Math.min(7, a.length)] || []).forEach((j, i) => met(sem, [j], a[i])); } };
@@ -94,22 +122,27 @@ const Lecture = (() => {
       if (!l.trim() || /^[\s|:\-–—=_*]+$/.test(l)) { trou = true; continue; }
       const colle = !trou; trou = false;
       const orig = l.trim(); let t = net(l), m, pris = false;
+      if (HORS.test(t)) { ignore.push(orig); attente = null; continue; }
+      if ((m = t.match(new RegExp(`^\\W*(?:mois (?:de |d')?)?(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\\s*(20\\d\\d)?\\W*$`)))) { moisC = `${m[1]} ${m[2] || ''}`; attente = null; continue; }
+      if (moisC) { l = l.replace(new RegExp(`((?:${NOMJ})\\s+\\d{1,2}(?:er)?)(?!\\s*(?:km|min|h\\b|mi|k\\b|x|\\d|[a-zéûô]{3}))`, 'i'), `$1 ${moisC}`); t = net(l); }
       const d = dateDe(l);
       if (d) { // ligne datée
         const reste = (l.slice(0, d.i) + ' ' + l.slice(d.i + d.n)).replace(new RegExp(`\\b(${NOMJ}|lun|mar|mer|jeu|ven|sam|dim)\\b\\.?`, 'i'), ' ').replace(/\b(semaine|sem|week)\s*\d+/i, ' '), x = seancesDe(reste, cats);
         const du = /semaine|week|\bdu\b/.test(t) && !x?.length;
+        if (du && (m = t.match(SEM) || t.match(SEM2)) && !base) { const b = dt(d.date); b.setDate(b.getDate() - (b.getDay() + 6) % 7 - 7 * (+m[1] - 1)); base = deIso(b); }
         if (!du) { dates = true; attente = { date: d.date }; if (x) x.forEach(y => S.push({ date: d.date, ...y })); continue; }
       }
       if ((m = t.match(SEM) || t.match(SEM2)) && !/par semaine|\/\s*sem/.test(t)) {
         vide(); const a = +m[1], b = m[2] ? +m[2] : a; if (a > 0 && a < 60 && b >= a && b < 60) { sem = Array.from({ length: b - a + 1 }, (_, i) => a - 1 + i); vuSem = true; der = -1; attente = null; pris = true;
-          const f = m.index + m[0].length; l = l.slice(f).replace(/^\s*\([^)]*\)/, ' '); t = net(l); if (!propre(l)) continue; }
+          const f = m.index + m[0].length; l = l.slice(f).replace(/^\s*\([^)]*\)/, ' '); t = net(l); if (!propre(l)) continue;
+          if (!jours(l).length) { titres[a - 1] = l; continue; } } // un titre de semaine n'est pas une séance
       }
       const J = jours(l);
       if (J.length) {
         const G = []; J.forEach(x => { const g = G.at(-1); if (g && /^[\s,&/|]*(?:et|and|ou|or)?[\s,&/|]*$/.test(t.slice(g.f, x.i))) { g.js.push(x.j); g.f = x.f; } else G.push({ js: [x.j], i: x.i, f: x.f }); });
         if (G.length === 1 && G[0].js.length >= 5 && !propre(l.slice(G[0].f))) continue; // en-tête de tableau recopié
         G.forEach((g, i) => { if (!vuSem && der >= 0 && g.js[0] <= der) sem = [sem[0] + 1]; der = g.js[0];
-          const c = l.slice(g.f, G[i + 1]?.i).replace(/^\s*\.?\s*\([^)]*\)\s*:/, ':'), x = seancesDe(c, cats); attente = { js: g.js };
+          const c = l.slice(g.f, G[i + 1]?.i).replace(/^\s*\d{1,2}(?:er)?(?:\s*\/\s*\d{1,2})?\s*(?=[:–—-]\s)/, '').replace(/^\s*\.?\s*\([^)]*\)\s*:/, ':'), x = seancesDe(c, cats); attente = { js: g.js };
           if (x) met(sem, g.js, x); else if (propre(c)) ignore.push(orig); });
         continue;
       }
@@ -119,30 +152,49 @@ const Lecture = (() => {
       l = l.replace(/^\s*(?:[-•·*]|\d+[.)])\s+/, '').replace(/^\s*(?:seance|session|workout|entrainement)\s*\d*\s*[:.–-]?\s*/i, '').replace(/^\s*séance\s*\d*\s*[:.–-]?\s*/i, '');
       const long = l.length > 160, x = long ? null : seancesDe(l, cats);
       // suite de la ligne précédente : « Mardi », puis « Course facile », puis « 5 km »
-      const cible = attente ? S.filter(y => attente.date ? y.date === attente.date : (attente.sem || sem).includes(y.s) && attente.js.includes(y.j)) : [], dn = cible.at(-1);
-      if (dn && !long && (x ? x.length === 1 && (!typeDe(l, cats) || typeDe(l, cats) === dn.type && !dn.km && !dn.min) : x === null && colle && l.length < 120)) {
-        const ty = dn.type; cible.filter(y => y.type === ty && y.note === dn.note).forEach(y => { if (x) { y.km ||= x[0].km; y.min ||= x[0].min; y.surf ||= x[0].surf; } const a = x ? x[0].note : propre(l); if (a) y.note = [y.note, a].filter(Boolean).join(' · ').slice(0, 300); }); continue; }
+      const cible = attente ? S.filter(y => attente.date ? y.date === attente.date : (attente.sem || sem).includes(y.s) && attente.js.includes(y.j)) : [], dn = cible.at(-1), nt = typeDe(l, cats);
+      const autre = /^\W*(?:matin|midi|soir|apres-midi|am|pm)\b/.test(net(orig));
+      if (dn && !long && !autre && (x ? x.length === 1 && (!nt || nt === dn.type) : x === null && colle && l.length < 160)) {
+        const z = x?.[0], exo = /\d\s*(?:x|×|\*)\s*\d/.test(l) && dn.type === 'muscu', nn = dn.note, ty = dn.type;
+        cible.filter(y => y.type === ty && y.note === nn).forEach(y => {
+          if (z && !exo) { if (z.km) y.km = ty === 'muscu' ? y.km || z.km : ar((y.km || 0) + z.km, 10); if (z.min) y.min = (y.min || 0) + z.min; y.surf ||= z.surf; y.course ||= z.course; }
+          const a = z && !z.note ? '' : propre(l); if (a) y.note = [y.note, a].filter(Boolean).join(' · ').slice(0, 500); });
+        continue; }
       if (x && attente) { if (attente.date) x.forEach(y => S.push({ date: attente.date, ...y })); else met(attente.sem || sem, attente.js, x); }
       else if (x && vuSem) sansJour.push(x);
       else if (!pris || propre(l)) ignore.push(orig);
     }
-    vide(); return { S, ignore, dates };
+    vide();
+    // semaines décrites en une phrase : « 3 sorties de 30 minutes », « 2 x 5 km et 1 x 8 km »
+    for (const k in titres) { const l = titres[k]; if (S.some(x => x.s === +k)) continue; const t = net(l), a = []; let m;
+      if ((m = t.match(/(\d)\s*(?:sorties?|seances?|courses?|entrainements?|runs?)\s*(?:de|d'|of)?\s*(.+)/)) && +m[1] < 8) { const x = seancesDe(m[2], cats); if (x?.length) for (let i = 0; i < +m[1]; i++) a.push(x); }
+      else { for (m of t.matchAll(/\b(\d)\s*(?:x|×|fois)\s*(\d+(?:[.,]\d+)?\s*(?:km|min))/g)) { const x = seancesDe(m[2], cats); for (let i = 0; i < +m[1]; i++) a.push(x); } if (!a.length || a.length > 7) { ignore.push(l.trim()); continue; } }
+      (REP[a.length] || []).forEach((j, i) => a[i].forEach(y => S.push({ s: +k, j, ...y }))); if (!a.length) ignore.push(l.trim()); }
+    return { S, ignore, dates, base };
   }
   // ---- tableau ----
   const COL = [['date', /^(date|jour prevu)$/], ['sem', /^(semaine|sem|week|wk|s)\b/], ['jour', /^(jour|day)/], ['type', /^(activite|type|sport|seance|discipline|activity|workout|entrainement|exercice|session)/], ['km', /^(distance|km|kilom|miles?)/], ['min', /^(duree|temps|minutes?|min|duration|time)/], ['note', /^(note|detail|description|commentaire|consigne|contenu|comment|intensite|allure|objectif|focus)/]];
   function tableau(R, cats) {
-    const S = [], ignore = []; let H = null, sem = -1, ds = null, der = -1, dates = false;
+    const S = [], ignore = []; let H = null, sem = -1, ds = null, der = -1, dates = false, titre = null, vu = false, dim = false;
+    const DETAIL = /^(details?|notes?|consignes?|recup\w*|commentaires?|remarques?|allures?|precisions?|intensite|objectifs?|comments?)\b/, CORPS = /^(description|seances?|entrainements?|contenu|matin|soir|am|pm|midi|activites?|workout|programme)\b/;
     for (const r of R) {
       const c = r.map(x => String(x ?? '').trim()); if (!c.some(Boolean)) continue;
       const js = c.map(jourDe), nj = new Set(js.filter(x => x >= 0)).size, ws = c.map(x => { const m = net(x).match(/^(?:semaine|sem\.?|week|wk|s|w)\s*(\d{1,2})$/); return m ? +m[1] - 1 : -1; });
-      if (nj >= 3 && c.filter(Boolean).length <= nj + 4) { H = { k: 'jours', js }; continue; }
+      if (nj >= 3 && c.filter(Boolean).length <= nj + 4) { const a = js.indexOf(6), b = js.indexOf(0); dim = a >= 0 && b >= 0 && a < b; H = { k: 'jours', js: js.map(x => x === 6 && dim ? -7 : x), neuf: true }; continue; }
+      const tl = net(c.filter(Boolean).join(' ')), mt = tl.length < 60 && !js.some(x => x >= 0) && (tl.match(SEM) || tl.match(/^\s*(\d{1,2})\s+(?=.*\bsemaine\b)/) || tl.match(/\bsemaine\s*[:#n°]*\s*(\d{1,2})\s*$/)); if (mt && c.filter(Boolean).length <= 2 && !mesure(tl).km) { titre = +mt[1] - 1; continue; }
       if (ws.filter(x => x >= 0).length >= 2) { H = { k: 'sems', ws }; continue; }
       const cols = {}; c.forEach((x, i) => { const k = COL.find(q => q[1].test(net(x)))?.[0]; if (k && x.length < 30 && cols[k] == null) cols[k] = i; });
       if (Object.keys(cols).length >= 2 && !mesure(c.join(' ')).km && c.filter(Boolean).every(x => x.length < 40) && (cols.date != null || cols.jour != null || cols.sem != null)) { H = { k: 'cols', cols, mi: /mile/.test(net(c[cols.km] ?? '')) }; continue; }
       if (!H) { ignore.push(c.filter(Boolean).join(' ')); continue; }
       if (H.k === 'jours') {
-        const p = c.findIndex((x, i) => H.js[i] < 0 && x), m = p >= 0 && net(c[p]).match(/\d{1,2}/); const av = sem; sem = m && +m[0] > 0 && +m[0] < 60 && /^\D{0,10}\d{1,2}\D*$/.test(c[p]) ? +m[0] - 1 : sem + 1; if (sem < 0) sem = av + 1;
-        c.forEach((x, i) => { if (H.js[i] < 0 || !x) return; const nu = /^\d+(?:[.,]\d+)?$/.test(x) ? x + ' km' : x, y = seancesDe(nu, cats); if (y) y.forEach(z => S.push({ s: sem, j: H.js[i], ...z })); else ignore.push(x); });
+        const jr = i => H.js[i] === -7 ? -1 : H.js[i], ok = i => H.js[i] >= 0 || H.js[i] === -7, p = c.findIndex((x, i) => !ok(i) && x), pj = H.js.findIndex((x, i) => ok(i)), lab = p >= 0 && p < pj ? net(c[p]) : '', dl = lab && !/^\d+$/.test(lab) ? dateDe(c[p]) : null, m = !dl && lab.match(/\d{1,2}/);
+        if (DETAIL.test(lab)) { // précisions pour les séances de la rangée du dessus
+          c.forEach((x, i) => { if (!ok(i) || !x || VIDE.test(x)) return; const j = jr(i), y = S.filter(z => z.s === sem && z.j === j).at(-1); if (y) { y.note = [y.note, propre(x)].filter(Boolean).join(' · ').slice(0, 500); if (JOURJ.test(net(x)) && y.type === 'course') y.course = true; } }); H.neuf = false; continue; }
+        if (dl) { const b = dt(dl.date); if (dim) b.setDate(b.getDate() + 1); b.setDate(b.getDate() - (b.getDay() + 6) % 7);
+          c.forEach((x, i) => { if (!ok(i) || !x) return; const d = new Date(b); d.setDate(d.getDate() + jr(i)); const y = seancesDe(/^\d+(?:[.,]\d+)?$/.test(x) ? x + ' km' : x, cats); if (y) y.forEach(z => S.push({ date: deIso(d), ...z })); else ignore.push(x); }); dates = true; continue; }
+        const av = sem; if (m && +m[0] > 0 && +m[0] < 60 && /^\D{0,10}\d{1,2}\D*$/.test(lab)) sem = +m[0] - 1; else if (titre !== null && H.neuf) sem = titre; else if (!(CORPS.test(lab) && !H.neuf)) sem = av + 1; H.neuf = false; titre = null;
+        c.forEach((x, i) => { if (!ok(i) || !x) return; const nu = /^\d+(?:[.,]\d+)?$/.test(x) ? x + ' km' : x, y = seancesDe(nu, cats); if (y) y.forEach(z => S.push({ s: sem, j: jr(i), ...z })); else ignore.push(x); });
+        if (S.length) vu = true;
       } else if (H.k === 'sems') {
         const j = js.find(x => x >= 0) ?? -1; if (j < 0) { ignore.push(c.filter(Boolean).join(' ')); continue; }
         c.forEach((x, i) => { if (H.ws[i] >= 0 && x) { const nu = /^\d+(?:[.,]\d+)?$/.test(x) ? x + ' km' : x; (seancesDe(nu, cats) || []).forEach(z => S.push({ s: H.ws[i], j, ...z })); } });
@@ -160,7 +212,7 @@ const Lecture = (() => {
       }
     }
     for (const k in ds || {}) { const a = ds[k]; (REP[Math.min(7, a.length)] || []).forEach((j, i) => a[i].forEach(z => S.push({ s: +k, j, ...z }))); }
-    return { S, ignore, dates };
+    return { S, ignore, dates, vu, dim };
   }
   function csv(t) {
     const l1 = t.split('\n').filter(l => l.trim()).slice(0, 6).join('\n'), sep = ['\t', ';', '|', ','].map(s => [s, l1.split(s).length]).sort((a, b) => b[1] - a[1])[0]; if (sep[1] < 4) return null;
@@ -178,20 +230,20 @@ const Lecture = (() => {
     return { S, ignore: ig, dates: true };
   }
   // ---- mise en forme commune ----
-  function fini({ S, ignore, dates }) {
-    let debut = null;
+  function fini({ S, ignore, dates, dim, base }) {
+    let debut = base || null;
     if (dates) { const d = S.filter(x => x.date).map(x => x.date).sort(); if (d.length) { const m = dt(d[0]); m.setDate(m.getDate() - (m.getDay() + 6) % 7); debut = deIso(m); S = S.filter(x => x.date).map(({ date, ...x }) => { const e = Math.round((dt(date) - m) / 864e5); return { s: Math.floor(e / 7), j: e % 7, ...x }; }); } }
     const mi = Math.min(...S.map(x => x.s)); if (S.length && mi) S.forEach(x => x.s -= mi);
     S.sort((a, b) => a.s - b.s || a.j - b.j);
-    return { seances: S.map(x => ({ s: x.s, j: x.j, type: x.type, km: x.km || null, min: x.min || null, surf: x.surf || null, note: x.note || '', course: !!x.course })), debut, ignore: [...new Set(ignore)] };
+    return { seances: S.map(x => ({ s: x.s, j: x.j, type: x.type, opt: /\boption(?:nel(?:le)?)?\b/.test(net(x.note).replace(/echauff\w*\.?\s*\(option\w*\)/g, '')), km: x.km || null, min: x.min || null, surf: x.surf || null, note: x.note || '', course: !!x.course })), debut, dim: !!dim && !dates, ignore: [...new Set(ignore)] };
   }
   const api = {
     cats: [], seancesDe, mesure, dateDe,
-    grille(R) { const a = tableau(R, api.cats), b = texte(R.map(r => r.map(x => String(x ?? '').trim()).filter(Boolean).join(' | ')).join('\n'), api.cats); return fini(a.S.length >= b.S.length ? a : b); },
+    grille(R) { const a = tableau(R, api.cats), b = texte(R.map(r => r.map(x => String(x ?? '').trim()).filter(Boolean).join(' | ')).join('\n'), api.cats); return fini(a.vu && a.S.length || a.S.length >= b.S.length ? a : b); },
     lire(t) {
       t = String(t).replace(/^\ufeff/, '').replace(/^\s*```.*$/gm, '').replace(/\u00a0|\u202f/g, ' ');
       if (/BEGIN:VCALENDAR/.test(t)) return fini(ics(t));
-      const a = texte(t, api.cats), g = csv(t); if (g) { const b = tableau(g, api.cats); if (b.S.length >= a.S.length && b.S.length) return fini(b); }
+      const a = texte(t, api.cats), g = csv(t); if (g) { const b = tableau(g, api.cats); if (b.S.length && (b.vu || b.S.length >= a.S.length)) return fini(b); }
       return fini(a);
     },
     async zip(buf) { // lecteur .zip minimal, pour les fichiers .xlsx
@@ -225,15 +277,28 @@ const Lecture = (() => {
       const li = [], gr = [];
       for (const it of P) { it.sort((a, b) => b.y - a.y || a.x - b.x); const R = []; for (const q of it) { const r = R.find(r => Math.abs(r.y - q.y) < Math.max(3, q.h * .5)); r ? r.i.push(q) : R.push({ y: q.y, i: [q] }); }
         R.forEach(r => { r.i.sort((a, b) => a.x - b.x); r.c = []; r.i.forEach(q => { const d = r.c.at(-1); d && q.x - d.f < q.h * .9 ? (d.t += (q.x - d.f > q.h * .15 ? ' ' : '') + q.t, d.f = q.x + q.w) : r.c.push({ t: q.t, x: q.x, f: q.x + q.w }); }); li.push(r.c.map(c => c.t).join(' ')); });
-        // tableau à jours : chaque morceau va sous la colonne la plus proche, et une ligne sans numéro prolonge la précédente
+        // tableau à jours : on retrouve les colonnes, puis les rangées, et on s'arrête où le tableau finit
         const e = R.findIndex(r => new Set(r.c.map(c => jourDe(c.t)).filter(j => j >= 0)).size >= 4);
-        if (e >= 0) { const T = R[e].c; gr.push(T.map(c => c.t)); const bl = []; let y0 = null;
-            // les lignes serrées forment une même rangée du tableau
-            for (const r of R.slice(e + 1)) { const h = Math.max(...r.i.map(q => q.h)); if (y0 === null || y0 - r.y > h * 1.55) bl.push({ L: T.map(() => ''), hors: '' }); y0 = r.y; const b0 = bl.at(-1);
-              r.c.forEach(c => { const m = (c.x + c.f) / 2; let b = 0; T.forEach((q, i) => { if (Math.abs((q.x + q.f) / 2 - m) < Math.abs((T[b].x + T[b].f) / 2 - m)) b = i; }); if (c.f < T[0].x - 4 && jourDe(T[0].t) >= 0) b0.hors += c.t; else b0.L[b] = (b0.L[b] + ' ' + c.t).trim(); }); }
-            const nom1 = b => b.hors || jourDe(T[0].t) < 0 && b.L[0], avec = bl.some(nom1);
-            bl.forEach((b, k) => { if (!k || !avec || nom1(b)) gr.push(b.L); else gr[gr.length - 1] = gr.at(-1).map((x, i) => (x + ' ' + b.L[i]).trim()); }); } }
-      const a = api.lire(li.join('\n')); if (!gr.length) return a; const b = api.grille(gr); return b.seances.length >= a.seances.length ? b : a;
+        if (e < 0) continue;
+        const T = R[e].c, dj = T.findIndex(c => jourDe(c.t) >= 0), X0 = T[dj].x, tt = R.slice(0, e).map(r => r.c.map(c => c.t).join(' ')).concat(R.slice(e + 1).filter(r => r.y > R[e].y).map(r => r.c.map(c => c.t).join(' '))).filter(x => /semaine|week/i.test(x) && /\d/.test(x)).at(-1);
+        if (tt) gr.push([tt]); gr.push(['', ...T.slice(dj).map(c => c.t)]);
+        const C = T.slice(dj), corps = R.slice(e + 1).flatMap(r => r.i), pres = q => C.some(c => Math.abs(c.x - q.x) < 4), dr = corps.filter(q => q.x > X0 - 4), gauche = dr.length && dr.filter(pres).length / dr.length > .45;
+        const col = q => { if (!gauche) { const m = q.x + q.w / 2; return C.reduce((b, c, i) => Math.abs((c.x + c.f) / 2 - m) < Math.abs((C[b].x + C[b].f) / 2 - m) ? i : b, 0); }
+          let b = 0; C.forEach((c, i) => { if (q.x >= c.x - 4) b = i; }); while (b + 1 < C.length && q.x + q.w > C[b + 1].x + 20) b++; return b; }; // une case fusionnée compte pour son dernier jour
+        const bl = []; let y0 = null;
+        for (const r of R.slice(e + 1)) { const h = Math.max(...r.i.map(q => q.h)); if (y0 === null || y0 - r.y > h * 1.55) bl.push([]); y0 = r.y; bl.at(-1).push(r); }
+        const L = [];
+        for (const b of bl) {
+          const it = b.flatMap(r => r.i), d = it.filter(q => q.x > X0 - 4), g = it.filter(q => q.x + q.w <= X0 + 2);
+          if (gauche && L.length && d.length && d.filter(q => pres(q) || it.some(o => o !== q && Math.abs(o.y - q.y) < 3 && pres(o) && o.x < q.x && col(o) === col(q))).length / d.length < .6) break;
+          if (/^\W*(legende|charge|volume|conseils?|remarques?)\b/.test(net((g[0] || d[0] || { t: '' }).t))) break;
+          const li = ['', ...C.map(() => '')]; let sl = {};
+          for (const r of b) for (const q of r.i) { const k = q.x + q.w <= X0 + 2 && q.x < X0 - 4 ? 0 : col(q) + 1; li[k] += (li[k] ? ' ' : '') + q.t; }
+          if (li.slice(1).some(Boolean) || li[0]) L.push(li);
+        }
+        const avec = L.some(l => l[0]); L.forEach((l, k) => { if (!k || !avec || l[0]) gr.push(l); else gr[gr.length - 1] = gr.at(-1).map((x, i) => (x + ' ' + (l[i] || '')).trim()); });
+      }
+      const a = api.lire(li.join('\n')); if (!gr.length) return a; const b = api.grille(gr); return b.seances.length >= 3 ? b : a;
     }
   };
   return api;

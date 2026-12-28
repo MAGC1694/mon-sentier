@@ -1,6 +1,6 @@
 // Hors connexion : la page vient du réseau si possible, sinon de la dernière copie gardée.
-const NOM = 'mon-sentier-3';
-const FICHIERS = ['./', 'lecture.js?v=1', 'manifest.webmanifest', 'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png',
+const NOM = 'mon-sentier-4';
+const FICHIERS = ['./', 'lecture.js?v=2', 'manifest.webmanifest', 'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png',
   'fonts/kalam-latin-400-normal.woff2', 'fonts/kalam-latin-700-normal.woff2',
   'fonts/nunito-latin-400-normal.woff2', 'fonts/nunito-latin-600-normal.woff2', 'fonts/nunito-latin-700-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NOM).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())));
